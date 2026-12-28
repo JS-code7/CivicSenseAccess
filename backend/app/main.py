@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from app.api.v1.auth_routes import router as auth_router
+from app.api.v1.v5_routes import router as v5_router
 from app.api.v1.routes import router as v1_router
 from app.core.config import get_settings
 from app.web_ui import API_EXPLORER_HTML, LIVE_APP_HTML
@@ -11,8 +15,8 @@ settings = get_settings()
 
 app = FastAPI(
     title="CivicSense Access API",
-    version="2.0.0",
-    description="Six-engine citizen assistance backend with deterministic guardrails and DemoProvider fallback.",
+    version="6.0.0",
+    description="Six-engine citizen assistance backend with Argon2id auth, normalized SQLite persistence, migrations, and DemoProvider fallback.",
     docs_url=None,
     redoc_url=None,
 )
@@ -20,11 +24,17 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list(),
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Admin-Token"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Token", "X-Profile-Id"],
 )
 
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
+if _STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+app.include_router(auth_router)
+app.include_router(v5_router)
 app.include_router(v1_router)
 
 

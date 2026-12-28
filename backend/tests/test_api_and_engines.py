@@ -64,10 +64,13 @@ def test_allergy_preflight_uncertainty():
     assert r3["verdict"] == "Unable to verify"
 
 
-def test_duplicate_submission_prevented():
+def test_duplicate_submission_prevented(tmp_path):
+    from app.api.v1.v5_routes import set_v5_db_for_tests
+    from app.db.database import DatabaseManager
+    set_v5_db_for_tests(DatabaseManager(str(tmp_path / "dup.db")))
     client = TestClient(app)
-    payload = {"data": {"title": "Income Draft"}, "idempotency_key": "uniq-123"}
-    assert client.post("/api/v1/journeys", json=payload).status_code == 200
+    payload = {"sector": "government", "service_code": "INCOME_DRAFT", "title": "Income Draft", "idempotency_key": "uniq-123"}
+    assert client.post("/api/v1/journeys", json=payload).status_code == 201
     assert client.post("/api/v1/journeys", json=payload).status_code == 409
 
 

@@ -23,8 +23,15 @@ if(BUILD_QT_APP)
     find_package(Qt6 6.5 QUIET COMPONENTS Core Gui Qml Quick QuickControls2 QuickEffects Sql Network)
     if(Qt6_FOUND)
         qt_standard_project_setup(REQUIRES 6.5)
+        if(QT_KNOWN_POLICY_QTP0004)
+            qt_policy(SET QTP0004 NEW)
+        endif()
         qt_add_executable(civicsense_app
             app/main.cpp
+        )
+        set_source_files_properties(
+            qml/assets/civic-community-illustration.png
+            PROPERTIES QT_RESOURCE_ALIAS "assets/civic-community-illustration.png"
         )
         qt_add_qml_module(civicsense_app
             URI CivicSense
@@ -41,6 +48,8 @@ if(BUILD_QT_APP)
                 qml/components/StatusChip.qml
                 qml/components/SourceEvidenceCard.qml
                 qml/components/ConfirmActionDialog.qml
+                qml/screens/SplashScreen.qml
+                qml/screens/SignInScreen.qml
                 qml/screens/HomeScreen.qml
                 qml/screens/AskScreen.qml
                 qml/screens/HealthScreen.qml
@@ -51,6 +60,8 @@ if(BUILD_QT_APP)
                 qml/screens/AacScreen.qml
                 qml/screens/EmergencyScreen.qml
                 qml/screens/EegResearchScreen.qml
+            RESOURCES
+                qml/assets/civic-community-illustration.png
         )
         target_link_libraries(civicsense_app PRIVATE
             civicsense_core

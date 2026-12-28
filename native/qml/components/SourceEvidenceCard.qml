@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import CivicSense
 
 Rectangle {
     id: card

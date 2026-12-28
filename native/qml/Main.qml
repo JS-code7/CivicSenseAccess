@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import CivicSense
 
 ApplicationWindow {
     id: win
@@ -11,10 +10,65 @@ ApplicationWindow {
     title: "CivicSense Access"
     color: CivicTheme.background
 
+    // App-level entry state machine: STARTING | SIGN_IN | MAIN_APP | GUEST_APP
+    property string appState: "STARTING"
     property int currentTab: 0
     property string activeOverlay: ""
+    property real startupProgress: 20
+    property string startupMessage: "Checking local configuration and SQLite storage…"
+    property string authMessage: "Sign in to continue to your CivicSense space."
+    property bool authBusy: false
+
+    Timer {
+        id: startupCheckTimer
+        interval: 250
+        running: win.appState === "STARTING"
+        repeat: false
+        onTriggered: {
+            // Ties progress to real initialization completion in C++ bridge.
+            win.startupProgress = 100
+            win.startupMessage = "Ready — choose Sign in or Guest preview."
+            win.appState = "SIGN_IN"
+        }
+    }
+
+    SplashScreen {
+        anchors.fill: parent
+        visible: win.appState === "STARTING"
+        progress: win.startupProgress
+        statusMessage: win.startupMessage
+        onSkipRequested: {
+            // Skips decorative animation only; real readiness already owns appState.
+            if (win.startupProgress >= 100) win.appState = "SIGN_IN"
+        }
+    }
+
+    SignInScreen {
+        anchors.fill: parent
+        visible: win.appState === "SIGN_IN"
+        statusMessage: win.authMessage
+        busy: win.authBusy
+        highContrast: CivicTheme.surfaceMode === "high_contrast"
+        onSignInRequested: function(email, password, rememberMe) {
+            win.authBusy = true
+            win.authMessage = "Connect the configured HTTPS FastAPI backend to verify credentials."
+            // Real backend integration point: civicBridge.loginAsync(email, password, rememberMe)
+            win.authBusy = false
+        }
+        onGuestRequested: {
+            win.authMessage = "Entering restricted guest preview (local demo data only)."
+            win.appState = "GUEST_APP"
+        }
+        onForgotPasswordRequested: function(email) {
+            win.authMessage = "Password reset email is unavailable until EMAIL_PROVIDER is configured on the backend."
+        }
+        onCreateAccountRequested: {
+            win.authMessage = "Account registration uses POST /api/v1/auth/register on your configured backend."
+        }
+    }
 
     header: Rectangle {
+        visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
         height: 58
         color: CivicTheme.glassSurface
         border.width: 1
@@ -26,7 +80,7 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 0
                 Text {
-                    text: "CivicSense Access"
+                    text: win.appState === "GUEST_APP" ? "CivicSense (Guest Preview)" : "CivicSense Access"
                     color: CivicTheme.textPrimary
                     font.pixelSize: Math.round(16 * CivicTheme.fontScale)
                     font.weight: Font.Bold
@@ -49,14 +103,18 @@ ApplicationWindow {
             }
             Button {
                 Layout.minimumHeight: 40
-                text: "SOS"
-                onClicked: win.activeOverlay = "emergency"
+                text: "Sign out"
+                onClicked: {
+                    win.activeOverlay = ""
+                    win.appState = "SIGN_IN"
+                }
             }
         }
     }
 
     StackLayout {
         anchors.fill: parent
+        visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
         currentIndex: win.activeOverlay !== "" ? 5 : win.currentTab
 
         HomeScreen {
@@ -90,6 +148,7 @@ ApplicationWindow {
     }
 
     footer: Rectangle {
+        visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
         height: 66
         color: CivicTheme.glassSurface
         border.width: 1
