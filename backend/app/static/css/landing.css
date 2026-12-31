@@ -1,0 +1,181 @@
+/* ==========================================================================
+   CivicSense Access — Editorial SaaS Landing Page (Apple/Linear/Stripe/Vercel inspired)
+   Features: sticky glass nav, mesh aurora hero, specular spotlight bento grid,
+   sticky scroll storytelling, live 3-world theme morpher, clean closing CTA.
+   ========================================================================== */
+
+.landing-view {
+  min-height: 100vh;
+  display: none;
+  flex-direction: column;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-mesh);
+  color: var(--text-1);
+  overflow-x: clip;
+}
+.landing-view.visible { display: flex; }
+
+/* Sticky Minimalist Frosted Navbar */
+.ln-nav {
+  position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px clamp(16px, 4vw, 48px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-1);
+}
+.ln-links { display: none; align-items: center; gap: 22px; }
+@media (min-width: 860px) { .ln-links { display: flex; } }
+.ln-links a {
+  text-decoration: none; color: var(--text-2); font-size: 0.87rem; font-weight: 600;
+  transition: color var(--dur-fast);
+}
+.ln-links a:hover { color: var(--text-1); }
+
+/* Container */
+.ln-container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+/* Hero Section (Aurora Mesh + Tight Neo-Grotesque Display + Live Preview) */
+.ln-hero {
+  position: relative; padding: clamp(44px, 7vw, 92px) 0 clamp(40px, 6vw, 72px);
+  text-align: center; overflow: hidden;
+}
+.ln-hero-aurora {
+  position: absolute; inset: -18% -10% auto; height: 520px; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 52% 48% at 24% 38%, rgba(43, 143, 215, 0.22), transparent 65%),
+    radial-gradient(ellipse 46% 44% at 76% 32%, rgba(18, 169, 154, 0.22), transparent 65%),
+    radial-gradient(ellipse 42% 38% at 50% 62%, rgba(255, 207, 67, 0.16), transparent 68%);
+  filter: blur(50px);
+  animation: auroraDrift 16s ease-in-out infinite alternate;
+}
+.ln-hero-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.ln-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  background: var(--surface-1); border: 1px solid var(--border-2); color: var(--text-1);
+  box-shadow: var(--shadow-xs);
+}
+.ln-eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cs-teal); }
+.ln-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 5.4vw, 4.15rem);
+  font-weight: 800; line-height: 1.05; letter-spacing: -0.04em;
+  max-width: 16ch; color: var(--text-1);
+}
+.ln-h1 .accent-grad {
+  background: linear-gradient(110deg, var(--cs-blue), var(--cs-teal) 52%, var(--cs-coral));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ln-lead { max-width: 58ch; margin: 0; font-size: clamp(0.98rem, 1.5vw, 1.18rem); color: var(--text-2); line-height: 1.58; }
+.ln-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+
+/* Live Glass Product Preview Frame */
+.ln-stage {
+  margin: clamp(32px, 5vw, 54px) auto 0; width: min(1040px, 100%);
+  border-radius: 24px; padding: 10px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.65), rgba(255,255,255,0.18));
+  border: 1px solid var(--border-2);
+  box-shadow: 0 36px 90px -28px rgba(15, 35, 64, 0.28);
+  backdrop-filter: blur(18px);
+}
+html[data-appearance="dark"] .ln-stage {
+  background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02));
+}
+.ln-stage-window {
+  border-radius: 17px; overflow: hidden; background: var(--surface-1); border: 1px solid var(--border-1);
+  display: grid; grid-template-columns: 1fr; text-align: left;
+}
+@media (min-width: 780px) { .ln-stage-window { grid-template-columns: 1.15fr 0.85fr; } }
+.ln-stage-art { position: relative; min-height: 240px; overflow: hidden; }
+.ln-stage-art img { width: 100%; height: 100%; object-fit: cover; }
+.ln-stage-side { padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.ln-mini-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ln-mini-kpi { padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-1); }
+.ln-mini-kpi strong { display: block; font-size: 1.2rem; letter-spacing: -0.02em; }
+.ln-mini-kpi span { font-size: 0.72rem; color: var(--text-3); font-weight: 600; }
+
+/* Trust Strip */
+.ln-trust {
+  border-top: 1px solid var(--border-1); border-bottom: 1px solid var(--border-1);
+  padding: 18px 0; background: var(--surface-glass); backdrop-filter: blur(12px);
+}
+.ln-trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 34px; font-size: 0.82rem; font-weight: 700; color: var(--text-2); }
+
+/* Section Head */
+.ln-section { padding: clamp(52px, 7vw, 96px) 0; }
+.ln-sec-head { max-width: 680px; margin-bottom: clamp(24px, 4vw, 42px); }
+.ln-sec-head h2 { font-size: clamp(1.7rem, 3.2vw, 2.65rem); letter-spacing: -0.03em; margin: 8px 0 10px; }
+.ln-sec-head p { margin: 0; color: var(--text-2); font-size: 1rem; }
+
+/* Specular Bento Grid (Six Engines) */
+.ln-bento { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 720px) { .ln-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .ln-bento { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ln-bento-card {
+  position: relative; overflow: hidden;
+  padding: 24px; border-radius: 20px;
+  background: var(--surface-1); border: 1px solid var(--border-2);
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column; gap: 10px;
+  transition: transform 240ms var(--ease-out), border-color 200ms, box-shadow 240ms;
+}
+.ln-bento-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow-md); }
+@media (min-width: 1024px) { .ln-bento-wide { grid-column: span 2; } }
+.ln-bento-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--accent-soft); color: var(--primary);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ln-bento-card h3 { font-size: 1.15rem; font-weight: 800; }
+.ln-bento-card p { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+
+/* Sticky Scroll Storytelling */
+.ln-story { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: start; }
+@media (min-width: 880px) { .ln-story { grid-template-columns: 0.92fr 1.08fr; } }
+.ln-story-steps { display: flex; flex-direction: column; gap: 12px; }
+.ln-story-step {
+  text-align: left; width: 100%; padding: 20px; border-radius: 18px;
+  border: 1px solid var(--border-2); background: var(--surface-1); cursor: pointer;
+  color: var(--text-1); font: inherit; transition: border-color 200ms, background 200ms, box-shadow 200ms;
+}
+.ln-story-step.active {
+  border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow-sm);
+}
+.ln-story-step strong { display: block; font-size: 1.04rem; margin-bottom: 4px; }
+.ln-story-step span { font-size: 0.87rem; color: var(--text-2); }
+.ln-story-panel {
+  position: sticky; top: 88px; border-radius: 24px; padding: 28px; min-height: 290px;
+  background: var(--hero-bg); color: #FFFFFF; box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+}
+.ln-story-panel h3 { color: #FFFFFF; font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
+.ln-story-panel p { margin: 0; color: rgba(235, 244, 252, 0.88); font-size: 0.95rem; }
+
+/* Interactive 3-World Bar */
+.ln-world-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 5px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-2); }
+.ln-world-pill {
+  padding: 8px 16px; border-radius: 999px; border: none; background: transparent;
+  color: var(--text-2); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+  transition: background 180ms, color 180ms, box-shadow 180ms;
+}
+.ln-world-pill.active { background: var(--surface-1); color: var(--text-1); box-shadow: var(--shadow-xs); }
+
+/* Closing CTA & Footer */
+.ln-cta-band {
+  border-radius: 28px; padding: clamp(34px, 5vw, 60px) clamp(20px, 4vw, 48px);
+  background: var(--hero-bg); color: #FFFFFF; text-align: center;
+  box-shadow: var(--shadow-md); display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.ln-cta-band h2 { color: #FFFFFF; font-size: clamp(1.6rem, 3.2vw, 2.6rem); max-width: 18ch; }
+.ln-cta-band p { margin: 0; color: rgba(235, 244, 252, 0.86); max-width: 50ch; }
+.ln-footer {
+  margin-top: 48px; padding: 28px clamp(16px, 4vw, 48px) 36px;
+  border-top: 1px solid var(--border-1); font-size: 0.84rem; color: var(--text-3);
+}
+.ln-footer-inner {
+  max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+}
+.ln-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+.ln-footer-links a { color: var(--text-2); text-decoration: none; font-weight: 600; }
+.ln-footer-links a:hover { color: var(--text-1); }

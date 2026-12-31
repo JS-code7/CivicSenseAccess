@@ -139,10 +139,20 @@
 
   function showView(name) {
     $("splashView").style.display = name === "splash" ? "flex" : "none";
+    const lv = $("landingView");
+    if (lv) {
+      lv.classList.toggle("visible", name === "landing");
+      lv.style.display = name === "landing" ? "flex" : "none";
+    }
     $("authView").style.display = name === "auth" ? "flex" : "none";
     const app = $("mainApp");
     app.classList.toggle("visible", name === "app");
     app.style.display = name === "app" ? "" : "none";
+    if (name === "landing" && M) {
+      M.observeReveals(lv);
+      M.bindInteractiveCards(lv);
+      M.bindScrollEffects();
+    }
   }
 
   function setSplash(pct, msg) {
@@ -204,7 +214,7 @@
         return;
       }
       setSplash(100, "Ready.");
-      setTimeout(() => showView("auth"), 180);
+      setTimeout(() => showView("landing"), 180);
     } catch (e) {
       setSplash(100, "Backend unavailable: " + e.message);
       if ($("authEnvChip")) $("authEnvChip").textContent = "Backend unreachable";
@@ -1012,8 +1022,50 @@
     if ($("delAcctBtn")) $("delAcctBtn").onclick = () => openModal("Delete Account", `<div class="stack"><div class="notice notice-err">Permanently deletes your account and all data.</div><button id="confirmDelAcct" class="btn btn-danger btn-block" type="button">Confirm Account Deletion</button></div>`, (body) => { body.querySelector("#confirmDelAcct").onclick = async () => { try { await API.deleteAccount(); API.setAccessToken(null); state.user = null; closeModal(); showView("auth"); toast("Account deleted", "ok"); } catch (e) { toast(e.message, "err"); } }; });
   }
 
+  // --- Landing Page Interactive Controls ---
+  const enterAuthFromLanding = () => { if (M) M.runPageBurn(() => showView("auth")); else showView("auth"); };
+  const enterGuestFromLanding = async () => {
+    API.setAccessToken(null); state.user = null; state.isGuest = true;
+    await loadAllData();
+    if (M) M.runPageBurn(() => { showView("app"); render(); });
+    else { showView("app"); render(); }
+  };
+  if ($("lnSignInTop")) $("lnSignInTop").onclick = enterAuthFromLanding;
+  if ($("lnOpenAuth")) $("lnOpenAuth").onclick = enterAuthFromLanding;
+  if ($("lnCtaAuth")) $("lnCtaAuth").onclick = enterAuthFromLanding;
+  if ($("lnGuestTop")) $("lnGuestTop").onclick = enterGuestFromLanding;
+  if ($("lnLaunchGuest")) $("lnLaunchGuest").onclick = enterGuestFromLanding;
+  if ($("lnCtaGuest")) $("lnCtaGuest").onclick = enterGuestFromLanding;
+  if ($("lnStoryCta")) $("lnStoryCta").onclick = enterGuestFromLanding;
+  if ($("lnBurnDemo")) $("lnBurnDemo").onclick = () => { if (M) M.runPageBurn(() => toast("Signature page-burning transition active", "ok")); };
+  if ($("lnDarkToggle")) $("lnDarkToggle").onclick = () => {
+    state.prefs.appearance = state.prefs.appearance === "dark" ? "light" : "dark";
+    applyThemeTokens();
+  };
+  document.querySelectorAll("[data-ln-theme]").forEach((btn) => (btn.onclick = () => {
+    const next = btn.dataset.lnTheme;
+    document.querySelectorAll("[data-ln-theme]").forEach((x) => x.classList.toggle("active", x.dataset.lnTheme === next));
+    if (M) M.runPageBurn(() => { state.prefs.experience_theme = next; applyThemeTokens(); });
+    else { state.prefs.experience_theme = next; applyThemeTokens(); }
+  }));
+  const STORY_DATA = [
+    { badge: "Step 01 • BhashaBridge", title: "Speak naturally. Always stay in control.", body: "Automatic script detection switches between English, Hindi, and Gujarati instantly — with honest provider status and a consent toggle for saving history." },
+    { badge: "Step 02 • Need2Path + EvidenceLock", title: "Grounded pathways without guesswork.", body: "Deterministic workflow steps guide citizens through document readiness while clearly marking demo packs separately from official eligibility." },
+    { badge: "Step 03 • DocSense + AccessCore", title: "Built for calm action & real accessibility.", body: "Track expiring records, manage recurring reminders, use large multilingual AAC speech tiles, or open tel:112 strictly after explicit confirmation." },
+  ];
+  document.querySelectorAll("[data-story]").forEach((btn) => (btn.onclick = () => {
+    const idx = Number(btn.dataset.story);
+    document.querySelectorAll("[data-story]").forEach((x) => x.classList.toggle("active", x === btn));
+    const d = STORY_DATA[idx] || STORY_DATA[0];
+    const panel = $("lnStoryPanel");
+    if (panel) {
+      panel.innerHTML = `<span class="pill" style="align-self:flex-start;background:rgba(255,207,67,0.2);color:#FFE38A;border-color:rgba(255,207,67,0.4);">${d.badge}</span><h3>${d.title}</h3><p>${d.body}</p><button type="button" class="btn btn-yellow" style="align-self:flex-start;" id="lnStoryCta2">Open Live Workspace →</button>`;
+      panel.querySelector("#lnStoryCta2").onclick = enterGuestFromLanding;
+    }
+  }));
+
   // --- Shell Events ---
-  $("skipSplash").onclick = () => showView("auth");
+  $("skipSplash").onclick = () => showView("landing");
   $("modalCloseBtn").onclick = closeModal;
   $("modalBackdrop").onclick = (e) => { if (e.target === $("modalBackdrop")) closeModal(); };
   $("menuOpenBtn").onclick = () => $("mobileDrawer").classList.add("open");
