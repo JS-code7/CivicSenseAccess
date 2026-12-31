@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 
+option(BUILD_QT_APP "Build Qt 6 QML application" ON)
+option(BUILD_TESTS "Build C++ unit tests" ON)
+set(CIVICSENSE_DEFAULT_API_URL "" CACHE STRING "Default HTTPS FastAPI backend URL compiled into the native app")
+
 add_library(civicsense_core STATIC
     src/domain/engines.cpp
     src/theme/ThemeManager.cpp
@@ -29,6 +33,11 @@ if(BUILD_QT_APP)
         qt_add_executable(civicsense_app
             app/main.cpp
         )
+        if(NOT CIVICSENSE_DEFAULT_API_URL STREQUAL "")
+            target_compile_definitions(civicsense_app PRIVATE
+                CIVICSENSE_DEFAULT_API_URL="${CIVICSENSE_DEFAULT_API_URL}"
+            )
+        endif()
         set_source_files_properties(
             qml/assets/civic-community-illustration.png
             PROPERTIES QT_RESOURCE_ALIAS "assets/civic-community-illustration.png"

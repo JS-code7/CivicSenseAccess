@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.ai.schemas.assistant import AssistantRequest, ExperienceTheme, LanguageCode
+from app.core.auth_security import verify_access_token
+from app.core.config import get_settings
 from app.db.database import DatabaseManager
 from app.db.migrations import run_migrations
 from app.engines.orchestrator import CivicSenseOrchestrator
@@ -12,13 +14,21 @@ from app.repositories.v5_repo import V5Repository
 
 router = APIRouter(prefix="/api/v1")
 
-_db = DatabaseManager()
-run_migrations(_db)
-_repo = V5Repository(_db)
+GUEST_PROFILE_ID = "guest-demo"
+_GUEST_ALIASES = {"", "guest-demo", "local-default"}
+_ACCESS_COOKIE = "civicsense_access"
+
+_db: DatabaseManager | None = None
+_repo: V5Repository | None = None
 _orchestrator = CivicSenseOrchestrator()
 
 
 def get_repo() -> V5Repository:
+    global _db, _repo
+    if _repo is None:
+        _db = DatabaseManager()
+        run_migrations(_db)
+        _repo = V5Repository(_db)
     return _repo
 
 
@@ -30,10 +40,72 @@ def set_v5_db_for_tests(db: DatabaseManager) -> V5Repository:
     return _repo
 
 
-def get_profile_id(x_profile_id: str | None = Header(default="local-default")) -> str:
-    pid = (x_profile_id or "local-default").strip()
-    if not pid or len(pid) > 64 or "/" in pid or ".." in pid:
-        raise HTTPException(status_code=400, detail="Invalid X-Profile-Id header.")
+def _extract_bearer_or_cookie(authorization: str | None, access_cookie: str | None) -> str | None:
+    if authorization:
+        if authorization.lower().startswith("bearer "):
+            return authorization.split(" ", 1)[1].strip()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Malformed Authorization header.")
+    return access_cookie
+
+
+def resolve_identity(
+    authorization: str | None = Header(default=None),
+    access_cookie: str | None = Cookie(default=None, alias=_ACCESS_COOKIE),
+    x_profile_id: str | None = Header(default=None),
+    repo: V5Repository = Depends(get_repo),
+) -> tuple[str, bool]:
+    """Resolve `(profile_id, is_authenticated)` strictly on the server.
+
+    Security invariant:
+    - A client-supplied `X-Profile-Id` header is NEVER trusted as proof of ownership.
+    - When authenticated, the verified token's `sub` is the sole authority for profile access;
+      any mismatched `X-Profile-Id` returns 403 Forbidden.
+    - When unauthenticated, attempts to target any non-guest profile return 401 Unauthorized.
+    """
+    token = _extract_bearer_or_cookie(authorization, access_cookie)
+    requested_pid = (x_profile_id or "").strip()
+
+    if token:
+        payload = verify_access_token(token)
+        if not payload or not payload.get("sub"):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired access token.")
+        uid = str(payload["sub"])
+        with repo.db.transaction() as conn:
+            user = conn.execute("SELECT id, account_status FROM users WHERE id = ?", (uid,)).fetchone()
+        if not user or user["account_status"] != "active":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account unavailable.")
+        if requested_pid and requested_pid != uid:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Forbidden: cannot access another user's profile.",
+            )
+        return uid, True
+
+    # Unauthenticated path — allow restricted guest preview ONLY
+    if requested_pid and requested_pid not in _GUEST_ALIASES:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to access a private user profile.",
+        )
+    if not get_settings().guest_mode_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required (guest mode is disabled).",
+        )
+    return GUEST_PROFILE_ID, False
+
+
+def get_profile_id(identity: tuple[str, bool] = Depends(resolve_identity)) -> str:
+    return identity[0]
+
+
+def require_authenticated_profile_id(identity: tuple[str, bool] = Depends(resolve_identity)) -> str:
+    pid, is_auth = identity
+    if not is_auth:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in to perform this action on a private account.",
+        )
     return pid
 
 
@@ -130,8 +202,11 @@ def health_db(repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
 
 
 @router.get("/dashboard/summary")
-def dashboard_summary(profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
-    return repo.dashboard_summary(profile_id)
+def dashboard_summary(identity: tuple[str, bool] = Depends(resolve_identity), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
+    pid, is_auth = identity
+    summary = repo.dashboard_summary(pid)
+    summary["is_guest"] = not is_auth
+    return summary
 
 
 # --- Preferences, Experiences & Accessibility ---
@@ -148,7 +223,7 @@ def put_preferences(body: PreferencesPatch, profile_id: str = Depends(get_profil
 @router.get("/accessibility")
 def get_accessibility(profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
     p = repo.get_preferences(profile_id)
-    return {k: p[k] for k in ("font_scale", "surface_mode", "reduced_motion", "reduced_transparency", "simple_language", "appearance", "card_density", "haptics_enabled")}
+    return {k: p[k] for k in ("font_scale", "surface_mode", "reduced_motion", "reduced_transparency", "simple_language", "appearance", "card_density", "haptics_enabled", "language")}
 
 
 @router.put("/accessibility")
@@ -207,6 +282,22 @@ def v5_save_step(journey_id: str, body: JourneyStepIn, profile_id: str = Depends
     return updated
 
 
+@router.post("/journeys/{journey_id}/pause")
+def v5_pause_journey(journey_id: str, profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
+    updated = repo.update_journey_status(profile_id, journey_id, "paused")
+    if not updated:
+        raise HTTPException(status_code=404, detail="Journey not found.")
+    return updated
+
+
+@router.post("/journeys/{journey_id}/resume")
+def v5_resume_journey(journey_id: str, profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
+    updated = repo.update_journey_status(profile_id, journey_id, "in_progress")
+    if not updated:
+        raise HTTPException(status_code=404, detail="Journey not found.")
+    return updated
+
+
 @router.post("/journeys/{journey_id}/complete")
 def v5_complete_journey(journey_id: str, profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
     updated = repo.update_journey_status(profile_id, journey_id, "completed")
@@ -235,7 +326,16 @@ def v5_delete_journey(journey_id: str, profile_id: str = Depends(get_profile_id)
 def v5_list_documents(q: str = Query(default=""), category: str = Query(default=""), profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
     docs = repo.list_documents(profile_id, search=q, category=category)
     readiness = _orchestrator.docsense.summarize_readiness(docs)
-    return {"items": docs, "documents": docs, "readiness": readiness.__dict__}
+    settings = get_settings()
+    ocr_active = settings.ocr_provider.lower() != "demo" and bool(settings.ocr_api_key)
+    return {
+        "items": docs,
+        "documents": docs,
+        "readiness": readiness.__dict__,
+        "ocr_status": "configured" if ocr_active else "unavailable",
+        "ocr_provider": settings.ocr_provider,
+        "upload_storage_status": "metadata_only",
+    }
 
 
 @router.post("/documents", status_code=status.HTTP_201_CREATED)
@@ -269,7 +369,7 @@ def v5_delete_document(doc_id: str, profile_id: str = Depends(get_profile_id), r
 # --- CivicPulse Reminders & Notifications CRUD ---
 @router.get("/reminders")
 def v5_list_reminders(status_filter: str | None = Query(default=None, alias="status"), profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
-    return {"items": repo.list_reminders(profile_id, status=status_filter)}
+    return {"items": repo.list_reminders(profile_id, status=status_filter), "push_delivery": "in_app_only"}
 
 
 @router.post("/reminders", status_code=status.HTTP_201_CREATED)
@@ -301,9 +401,14 @@ def v5_delete_reminder(rem_id: str, profile_id: str = Depends(get_profile_id), r
 
 
 @router.get("/notifications")
-def v5_list_notifications(profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
-    data = repo.list_notifications(profile_id)
-    return {"notifications": data["items"], **data}
+def v5_list_notifications(include_archived: bool = Query(default=False), profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
+    data = repo.list_notifications(profile_id, include_archived=include_archived)
+    return {
+        "notifications": data["items"],
+        "push_status": "in_app_only",
+        "push_notice": "OS push notifications are not configured. Alerts shown here are persistent in-app notifications.",
+        **data,
+    }
 
 
 @router.post("/notifications", status_code=status.HTTP_201_CREATED)
@@ -316,6 +421,13 @@ def v5_mark_read(notif_id: str, profile_id: str = Depends(get_profile_id), repo:
     if not repo.mark_notification_read(profile_id, notif_id):
         raise HTTPException(status_code=404, detail="Notification not found.")
     return {"read": True, "id": notif_id}
+
+
+@router.patch("/notifications/{notif_id}/archive")
+def v5_archive_notification(notif_id: str, profile_id: str = Depends(get_profile_id), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
+    if not repo.archive_notification(profile_id, notif_id):
+        raise HTTPException(status_code=404, detail="Notification not found.")
+    return {"archived": True, "id": notif_id}
 
 
 @router.post("/notifications/read-all")
@@ -350,6 +462,10 @@ async def v5_comm_send(body: CommunicationSendIn, profile_id: str = Depends(get_
     theme = body.experience_theme or ExperienceTheme(prefs["experience_theme"])
     lang = body.language or LanguageCode(prefs["language"])
     session_id = body.session_id
+    if session_id:
+        # Ensure caller owns the supplied session id
+        if repo.list_messages(profile_id, session_id) is None:
+            session_id = None
     if not session_id and prefs["store_conversations"]:
         session_id = repo.create_session(profile_id, theme.value, lang.value)["id"]
     resp = await _orchestrator.handle_assistant(
@@ -372,7 +488,13 @@ async def v5_comm_send(body: CommunicationSendIn, profile_id: str = Depends(get_
             source_ids=[c.source_id for c in resp.citations],
             provider_status=resp.status.value,
         )
-    return {"session_id": session_id, "stored": bool(session_id and prefs["store_conversations"]), "response": resp.model_dump()}
+    settings = get_settings()
+    return {
+        "session_id": session_id,
+        "stored": bool(session_id and prefs["store_conversations"]),
+        "speech_provider_status": "demo" if settings.speech_provider.lower() == "demo" or not settings.speech_api_key else "configured",
+        "response": resp.model_dump(),
+    }
 
 
 @router.delete("/communication/sessions/{session_id}")
@@ -386,7 +508,12 @@ def v5_delete_session(session_id: str, profile_id: str = Depends(get_profile_id)
 @router.get("/evidence/search")
 def v5_evidence_search(q: str = Query(default=""), repo: V5Repository = Depends(get_repo)) -> dict[str, Any]:
     items = repo.search_sources(q)
-    return {"items": items, "count": len(items), "notice": "Approved demo registry only."}
+    return {
+        "items": items,
+        "count": len(items),
+        "conflict_warnings": [],
+        "notice": "Approved demo registry only — does not establish official government eligibility or medical advice.",
+    }
 
 
 @router.get("/evidence/sources/{source_id}")

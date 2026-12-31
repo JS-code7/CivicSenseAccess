@@ -15,20 +15,46 @@ ApplicationWindow {
     property int currentTab: 0
     property string activeOverlay: ""
     property real startupProgress: 20
-    property string startupMessage: "Checking local configuration and SQLite storage…"
-    property string authMessage: "Sign in to continue to your CivicSense space."
-    property bool authBusy: false
+    property string startupMessage: "Checking backend connection and saved session…"
+    property string toastMessage: ""
+    property bool toastError: false
+
+    Component.onCompleted: {
+        startupProgress = 45
+        civicBridge.checkBackendHealthAsync()
+    }
+
+    Connections {
+        target: civicBridge
+        function onStartupCheckCompleted(online) {
+            win.startupProgress = 100
+            win.startupMessage = online ? "Connected to CivicSense backend." : "Offline mode ready (local demo orchestrator)."
+            if (win.appState === "STARTING" && !civicBridge.authenticated) {
+                win.appState = "SIGN_IN"
+            }
+        }
+        function onAuthSucceeded() {
+            win.activeOverlay = ""
+            win.appState = "MAIN_APP"
+        }
+        function onActionFeedback(message, isError) {
+            win.toastMessage = message
+            win.toastError = isError
+            toastTimer.restart()
+        }
+    }
 
     Timer {
-        id: startupCheckTimer
-        interval: 250
-        running: win.appState === "STARTING"
+        id: toastTimer
+        interval: 3200
         repeat: false
-        onTriggered: {
-            // Ties progress to real initialization completion in C++ bridge.
-            win.startupProgress = 100
-            win.startupMessage = "Ready — choose Sign in or Guest preview."
-            win.appState = "SIGN_IN"
+        onTriggered: win.toastMessage = ""
+    }
+
+    onClosing: function(close) {
+        if (win.activeOverlay !== "") {
+            win.activeOverlay = ""
+            close.accepted = false
         }
     }
 
@@ -37,57 +63,59 @@ ApplicationWindow {
         visible: win.appState === "STARTING"
         progress: win.startupProgress
         statusMessage: win.startupMessage
-        onSkipRequested: {
-            // Skips decorative animation only; real readiness already owns appState.
-            if (win.startupProgress >= 100) win.appState = "SIGN_IN"
-        }
+        onSkipRequested: win.appState = "SIGN_IN"
     }
 
     SignInScreen {
         anchors.fill: parent
         visible: win.appState === "SIGN_IN"
-        statusMessage: win.authMessage
-        busy: win.authBusy
+        statusMessage: civicBridge.authMessage
+        busy: civicBridge.authBusy
         highContrast: CivicTheme.surfaceMode === "high_contrast"
+        backendStatus: civicBridge.backendStatusText
+        apiBaseUrl: civicBridge.apiBaseUrl
         onSignInRequested: function(email, password, rememberMe) {
-            win.authBusy = true
-            win.authMessage = "Connect the configured HTTPS FastAPI backend to verify credentials."
-            // Real backend integration point: civicBridge.loginAsync(email, password, rememberMe)
-            win.authBusy = false
+            civicBridge.loginAsync(email, password, rememberMe)
+        }
+        onRegisterRequested: function(displayName, email, password, rememberMe) {
+            civicBridge.registerAsync(displayName, email, password, rememberMe)
         }
         onGuestRequested: {
-            win.authMessage = "Entering restricted guest preview (local demo data only)."
+            civicBridge.enterGuestMode()
             win.appState = "GUEST_APP"
         }
         onForgotPasswordRequested: function(email) {
-            win.authMessage = "Password reset email is unavailable until EMAIL_PROVIDER is configured on the backend."
+            civicBridge.requestPasswordResetAsync(email)
         }
-        onCreateAccountRequested: {
-            win.authMessage = "Account registration uses POST /api/v1/auth/register on your configured backend."
+        onApiUrlChangedRequested: function(newUrl) {
+            civicBridge.apiBaseUrl = newUrl
+            civicBridge.checkBackendHealthAsync()
         }
     }
 
     header: Rectangle {
         visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
-        height: 58
+        height: 60
         color: CivicTheme.glassSurface
         border.width: 1
         border.color: CivicTheme.border
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
             ColumnLayout {
                 spacing: 0
                 Text {
-                    text: win.appState === "GUEST_APP" ? "CivicSense (Guest Preview)" : "CivicSense Access"
+                    text: win.appState === "GUEST_APP" ? "CivicSense (Guest)" : ("CivicSense • " + civicBridge.userDisplayName)
                     color: CivicTheme.textPrimary
-                    font.pixelSize: Math.round(16 * CivicTheme.fontScale)
+                    font.pixelSize: Math.round(15 * CivicTheme.fontScale)
                     font.weight: Font.Bold
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 190
                 }
                 Text {
-                    text: civicBridge.aiStatus
-                    color: CivicTheme.teal
+                    text: civicBridge.backendOnline ? civicBridge.backendStatusText : "Offline Demo Mode"
+                    color: civicBridge.backendOnline ? CivicTheme.teal : CivicTheme.warning
                     font.pixelSize: Math.round(11 * CivicTheme.fontScale)
                 }
             }
@@ -105,6 +133,7 @@ ApplicationWindow {
                 Layout.minimumHeight: 40
                 text: "Sign out"
                 onClicked: {
+                    civicBridge.logoutAsync()
                     win.activeOverlay = ""
                     win.appState = "SIGN_IN"
                 }
@@ -132,18 +161,47 @@ ApplicationWindow {
         MySpaceScreen {
             onOpenAac: win.activeOverlay = "aac"
             onOpenEeg: win.activeOverlay = "eeg"
+            onOpenThemes: win.activeOverlay = "themes"
         }
         Loader {
             source: win.activeOverlay === "ask" ? "screens/AskScreen.qml"
                   : win.activeOverlay === "aac" ? "screens/AacScreen.qml"
                   : win.activeOverlay === "emergency" ? "screens/EmergencyScreen.qml"
                   : win.activeOverlay === "eeg" ? "screens/EegResearchScreen.qml"
+                  : win.activeOverlay === "themes" ? "screens/ChooseExperienceScreen.qml"
                   : ""
             onLoaded: {
                 if (item && item.hasOwnProperty("closeRequested")) {
                     item.closeRequested.connect(function() { win.activeOverlay = "" })
                 }
+                if (item && item.hasOwnProperty("themeApplied")) {
+                    item.themeApplied.connect(function(themeId) {
+                        civicBridge.experienceTheme = themeId
+                    })
+                }
             }
+        }
+    }
+
+    Rectangle {
+        visible: win.toastMessage !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 76
+        width: Math.min(parent.width - 32, 340)
+        implicitHeight: toastLbl.implicitHeight + 18
+        radius: 12
+        color: win.toastError ? "#991B1B" : "#18345B"
+        Text {
+            id: toastLbl
+            anchors.centerIn: parent
+            width: parent.width - 24
+            text: win.toastMessage
+            color: "#FFFFFF"
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
         }
     }
 

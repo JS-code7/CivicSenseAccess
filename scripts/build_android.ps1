@@ -9,10 +9,14 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$AndroidNdkDir,
 
+    [string]$QtHostPath = '',
+
     [string]$JdkDir = $env:JAVA_HOME,
 
     [ValidateSet('Debug', 'Release')]
     [string]$BuildType = 'Debug',
+
+    [string]$DefaultApiUrl = '',
 
     [switch]$Install
 )
@@ -32,6 +36,9 @@ function Require-Directory([string]$Path, [string]$Label) {
 Write-Host "CivicSense Access Android APK build" -ForegroundColor Cyan
 Write-Host "Repository: $RepoRoot"
 Write-Host "Build type: $BuildType"
+if (-not [string]::IsNullOrWhiteSpace($DefaultApiUrl)) {
+    Write-Host "Default API URL: $DefaultApiUrl" -ForegroundColor DarkGray
+}
 
 $QtAndroidDir = Require-Directory $QtAndroidDir 'Qt Android kit'
 $AndroidSdkDir = Require-Directory $AndroidSdkDir 'Android SDK'
@@ -41,7 +48,15 @@ if ([string]::IsNullOrWhiteSpace($JdkDir)) {
 }
 $JdkDir = Require-Directory $JdkDir 'JDK'
 
+if ([string]::IsNullOrWhiteSpace($QtHostPath)) {
+    $SiblingHost = Join-Path (Split-Path $QtAndroidDir -Parent) 'mingw_64'
+    if (Test-Path -LiteralPath $SiblingHost -PathType Container) {
+        $QtHostPath = $SiblingHost
+    }
+}
+
 $QtConfig = Join-Path $QtAndroidDir 'lib\cmake\Qt6\Qt6Config.cmake'
+$QtToolchain = Join-Path $QtAndroidDir 'lib\cmake\Qt6\qt.toolchain.cmake'
 $NdkToolchain = Join-Path $AndroidNdkDir 'build\cmake\android.toolchain.cmake'
 $Adb = Join-Path $AndroidSdkDir 'platform-tools\adb.exe'
 $Java = Join-Path $JdkDir 'bin\java.exe'
@@ -49,6 +64,7 @@ $Javac = Join-Path $JdkDir 'bin\javac.exe'
 
 foreach ($check in @(
     @{ Path = $QtConfig; Label = 'Qt6Config.cmake in the selected Android Qt kit' },
+    @{ Path = $QtToolchain; Label = 'Qt Android qt.toolchain.cmake' },
     @{ Path = $NdkToolchain; Label = 'Android NDK CMake toolchain' },
     @{ Path = $Adb; Label = 'Android SDK platform-tools adb.exe' },
     @{ Path = $Java; Label = 'JDK java.exe' },
@@ -57,15 +73,6 @@ foreach ($check in @(
     if (-not (Test-Path -LiteralPath $check.Path -PathType Leaf)) {
         throw "$($check.Label) was not found: $($check.Path)"
     }
-}
-
-$PlatformsDir = Join-Path $AndroidSdkDir 'platforms'
-$BuildToolsDir = Join-Path $AndroidSdkDir 'build-tools'
-if (-not (Test-Path $PlatformsDir -PathType Container) -or -not (Get-ChildItem $PlatformsDir -Directory -ErrorAction SilentlyContinue)) {
-    throw "No Android SDK platform is installed under: $PlatformsDir. Install the platform version required by your Qt kit."
-}
-if (-not (Test-Path $BuildToolsDir -PathType Container) -or -not (Get-ChildItem $BuildToolsDir -Directory -ErrorAction SilentlyContinue)) {
-    throw "No Android SDK build-tools are installed under: $BuildToolsDir. Install Android SDK Build-Tools using Android Studio."
 }
 
 foreach ($tool in @('cmake', 'ninja')) {
@@ -80,20 +87,27 @@ $env:ANDROID_SDK_ROOT = $AndroidSdkDir
 $env:ANDROID_NDK_HOME = $AndroidNdkDir
 $env:ANDROID_NDK_ROOT = $AndroidNdkDir
 
-Write-Host "Qt kit: $QtAndroidDir" -ForegroundColor DarkGray
-Write-Host "Android SDK: $AndroidSdkDir" -ForegroundColor DarkGray
-Write-Host "Android NDK: $AndroidNdkDir" -ForegroundColor DarkGray
-Write-Host "JDK: $JdkDir" -ForegroundColor DarkGray
-
 Push-Location $RepoRoot
 try {
-    Write-Host "`n[1/2] Configuring CMake for arm64-v8a..." -ForegroundColor Yellow
-    & cmake --preset android-arm64 `
-        "-DCMAKE_PREFIX_PATH=$QtAndroidDir" `
-        "-DCMAKE_TOOLCHAIN_FILE=$NdkToolchain" `
-        "-DANDROID_SDK_ROOT=$AndroidSdkDir" `
-        "-DANDROID_NDK_ROOT=$AndroidNdkDir" `
+    Write-Host "`n[1/2] Configuring CMake for arm64-v8a with Qt toolchain..." -ForegroundColor Yellow
+    $cmakeArgs = @(
+        '--preset', 'android-arm64',
+        "-DCMAKE_PREFIX_PATH=$QtAndroidDir",
+        "-DCMAKE_TOOLCHAIN_FILE=$QtToolchain",
+        "-DQT_CHAINLOAD_TOOLCHAIN_FILE=$NdkToolchain",
+        "-DANDROID_SDK_ROOT=$AndroidSdkDir",
+        "-DANDROID_NDK_ROOT=$AndroidNdkDir",
+        "-DANDROID_ABI=arm64-v8a",
+        "-DANDROID_PLATFORM=android-26",
         "-DCMAKE_BUILD_TYPE=$BuildType"
+    )
+    if (-not [string]::IsNullOrWhiteSpace($QtHostPath)) {
+        $cmakeArgs += "-DQT_HOST_PATH=$QtHostPath"
+    }
+    if (-not [string]::IsNullOrWhiteSpace($DefaultApiUrl)) {
+        $cmakeArgs += "-DCIVICSENSE_DEFAULT_API_URL=$DefaultApiUrl"
+    }
+    & cmake @cmakeArgs
     if ($LASTEXITCODE -ne 0) {
         throw "CMake configure failed with exit code $LASTEXITCODE. Review the CMake output above."
     }
@@ -106,30 +120,36 @@ try {
 
     $Apks = @(Get-ChildItem -Path $BuildDir -Filter '*.apk' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
     if ($Apks.Count -eq 0) {
-        throw "The CMake build finished but no APK was found under $BuildDir. Do not treat this as a successful APK build. Inspect the Qt deployment output and CMake configuration."
+        throw "The CMake build finished but no APK was found under $BuildDir."
     }
 
     New-Item -ItemType Directory -Path $ArtifactDir -Force | Out-Null
     $OutputApk = Join-Path $ArtifactDir "CivicSenseAccess-$($BuildType.ToLower())-arm64-v8a.apk"
     Copy-Item -LiteralPath $Apks[0].FullName -Destination $OutputApk -Force
 
+    $Hash = (Get-FileHash -LiteralPath $OutputApk -Algorithm SHA256).Hash.ToLower()
+    $SizeMB = [math]::Round((Get-Item $OutputApk).Length / 1MB, 2)
+    $SumsPath = Join-Path $ArtifactDir 'SHA256SUMS.txt'
+    $Timestamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    "$Hash  $(Split-Path $OutputApk -Leaf)  # BuildType=$BuildType Size=${SizeMB}MB Built=$Timestamp" | Set-Content -Path $SumsPath -Encoding UTF8
+
     Write-Host "`nAPK created: $OutputApk" -ForegroundColor Green
-    Write-Host "APK size: $([math]::Round((Get-Item $OutputApk).Length / 1MB, 2)) MB"
+    Write-Host "APK size: $SizeMB MB"
+    Write-Host "SHA-256: $Hash"
+    Write-Host "Checksums: $SumsPath"
 
     if ($Install) {
         Write-Host "`nChecking for an authorized Android device..." -ForegroundColor Yellow
         $DeviceList = & $Adb devices
-        if ($LASTEXITCODE -ne 0) { throw 'adb devices failed. Check Android SDK platform-tools.' }
+        if ($LASTEXITCODE -ne 0) { throw 'adb devices failed.' }
         $Authorized = @($DeviceList | Where-Object { $_ -match "`tdevice$" })
         if ($Authorized.Count -eq 0) {
-            throw "No authorized Android device found. Enable Developer options and USB debugging, connect the phone, accept its RSA prompt, then rerun with -Install. APK is available at $OutputApk"
+            throw "No authorized Android device found. APK is available at $OutputApk"
         }
         & $Adb install -r $OutputApk
-        if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit code $LASTEXITCODE. The APK remains at $OutputApk" }
+        if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit code $LASTEXITCODE." }
         Write-Host 'APK installed successfully on the connected device.' -ForegroundColor Green
     }
-
-    Write-Host "`nCopy the APK to your phone and open it to install. Android may ask you to allow installs from that file manager/browser." -ForegroundColor Cyan
 }
 finally {
     Pop-Location

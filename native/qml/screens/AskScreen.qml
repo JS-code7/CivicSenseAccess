@@ -6,6 +6,15 @@ ScrollView {
     id: root
     signal closeRequested()
     property var lastResult: null
+    property bool waiting: false
+
+    Connections {
+        target: civicBridge
+        function onAiResponseReady(response) {
+            root.waiting = false
+            root.lastResult = response
+        }
+    }
 
     ColumnLayout {
         width: parent.width - 32
@@ -22,23 +31,28 @@ ScrollView {
                 font.weight: Font.Bold
             }
             Item { Layout.fillWidth: true }
-            StatusChip { text: "Demo Mode"; tone: CivicTheme.warning }
+            StatusChip {
+                text: civicBridge.backendOnline ? "API Ready" : "Offline Demo"
+                tone: civicBridge.backendOnline ? CivicTheme.teal : CivicTheme.warning
+            }
         }
 
         TextField {
             id: queryField
             Layout.fillWidth: true
             Layout.minimumHeight: CivicTheme.minTouchHeight
-            placeholderText: "Type or edit your request (EN / हिन्दी / ગુજરાતી)..."
+            placeholderText: "Type or edit your request (EN / हिन्दी / ગુજરાતી)…"
         }
 
         Button {
             Layout.fillWidth: true
             Layout.minimumHeight: CivicTheme.primaryTouchHeight
-            text: "Submit to Orchestrator"
+            enabled: !root.waiting
+            text: root.waiting ? "Asking CivicSense…" : "Submit to Assistant"
             onClicked: {
                 if (queryField.text.trim().length > 0) {
-                    root.lastResult = civicBridge.askAssistant(queryField.text)
+                    root.waiting = true
+                    civicBridge.askAssistantRemoteAsync(queryField.text)
                 }
             }
         }
@@ -48,18 +62,23 @@ ScrollView {
             active: root.lastResult !== null
             sourceComponent: ColumnLayout {
                 spacing: 10
+                StatusChip {
+                    visible: root.lastResult.offlineFallback === true
+                    text: "Offline fallback used"
+                    tone: CivicTheme.warning
+                }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: CivicTheme.textPrimary
                     font.pixelSize: Math.round(14 * CivicTheme.fontScale)
-                    text: root.lastResult.summary
+                    text: root.lastResult.summary || ""
                 }
                 SourceEvidenceCard {
-                    visible: root.lastResult.sourceId !== ""
-                    sourceId: root.lastResult.sourceId
-                    title: root.lastResult.sourceTitle
-                    excerpt: root.lastResult.sourceExcerpt
+                    visible: (root.lastResult.sourceId || "") !== ""
+                    sourceId: root.lastResult.sourceId || ""
+                    title: root.lastResult.sourceTitle || ""
+                    excerpt: root.lastResult.sourceExcerpt || ""
                     freshness: "DEMO_PACK"
                 }
                 Text {
@@ -67,7 +86,7 @@ ScrollView {
                     wrapMode: Text.WordWrap
                     color: CivicTheme.textSecondary
                     font.pixelSize: Math.round(12 * CivicTheme.fontScale)
-                    text: "Safety note: " + root.lastResult.safetyNote
+                    text: "Safety note: " + (root.lastResult.safetyNote || "")
                 }
             }
         }

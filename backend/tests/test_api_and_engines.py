@@ -1,28 +1,31 @@
 from __future__ import annotations
 
+from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.v1.routes import set_store_for_tests
+from app.api.v1.v5_routes import set_v5_db_for_tests
 from app.core.security import redact_sensitive
+from app.db.database import DatabaseManager
 from app.engines.need2path import Need2PathEngine
 from app.main import app
-from app.repositories.store import LocalDomainStore
 
 
 @pytest.fixture(autouse=True)
-def fresh_store():
-    store = LocalDomainStore(":memory:")
-    set_store_for_tests(store)
-    yield store
+def fresh_db(tmp_path: Path):
+    set_v5_db_for_tests(DatabaseManager(str(tmp_path / "api_test.db")))
+    yield
 
 
 def test_healthz_and_status():
     client = TestClient(app)
-    assert client.get("/healthz").json() == {"status": "ok"}
+    hz = client.get("/healthz")
+    assert hz.status_code == 200
+    assert hz.json()["status"] == "ok"
     st = client.get("/api/v1/status").json()
     assert st["ai_status"] == "Demo Mode"
     assert len(st["engines"]) == 6
+    assert st["push_notifications"] == "in_app_only"
 
 
 def test_assistant_demo_citations_and_script_detection():
@@ -64,10 +67,7 @@ def test_allergy_preflight_uncertainty():
     assert r3["verdict"] == "Unable to verify"
 
 
-def test_duplicate_submission_prevented(tmp_path):
-    from app.api.v1.v5_routes import set_v5_db_for_tests
-    from app.db.database import DatabaseManager
-    set_v5_db_for_tests(DatabaseManager(str(tmp_path / "dup.db")))
+def test_duplicate_submission_prevented():
     client = TestClient(app)
     payload = {"sector": "government", "service_code": "INCOME_DRAFT", "title": "Income Draft", "idempotency_key": "uniq-123"}
     assert client.post("/api/v1/journeys", json=payload).status_code == 201
@@ -106,4 +106,3 @@ def test_theme_persistence_does_not_lose_user_records():
     assert client.post("/api/v1/theme", json={"data": {"experience_theme": "wonderland", "font_scale": 1.15}}).status_code == 200
     assert client.get("/api/v1/theme").json()["theme"]["experience_theme"] == "wonderland"
     assert len(client.get("/api/v1/everyday/bills").json()["items"]) == 1
-
