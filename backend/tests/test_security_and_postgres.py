@@ -95,10 +95,17 @@ def test_postgres_url_parsing_and_prod_fail_closed(monkeypatch: pytest.MonkeyPat
 
 def test_modular_web_assets_and_release_endpoint(isolated_auth_db: DatabaseManager):
     client = TestClient(app)
-    assert client.get("/static/css/civicsense.css").status_code == 200
-    assert client.get("/static/js/api.js").status_code == 200
-    assert client.get("/static/js/app.js").status_code == 200
-    assert client.get("/static/civic-community-illustration.webp").status_code == 200
+    for asset in (
+        "/static/css/tokens.css",
+        "/static/css/layout.css",
+        "/static/css/motion.css",
+        "/static/js/icons.js",
+        "/static/js/motion.js",
+        "/static/js/api.js",
+        "/static/js/app.js",
+        "/static/civic-community-illustration.webp",
+    ):
+        assert client.get(asset).status_code == 200, f"Missing asset: {asset}"
     rel = client.get("/api/v1/release/android")
     assert rel.status_code == 200
     assert rel.json()["architecture"] == "arm64-v8a"
