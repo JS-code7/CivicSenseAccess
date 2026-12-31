@@ -1,0 +1,53 @@
+name: CivicSense Access CI
+
+on:
+  push:
+    branches: [ main, "feature/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    name: Backend FastAPI & Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+      - name: Run pytest suite
+        working-directory: backend
+        run: pytest -v
+
+  cpp-core-tests:
+    name: C++20 Core Engine & Theme Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja and CMake
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake g++
+      - name: Configure, build, and test C++20 core
+        run: |
+          cmake --preset core-tests
+          cmake --build --preset core-tests --parallel
+          ctest --preset core-tests
+
+  frontend-and-safety:
+    name: Frontend Syntax & Secret Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: |
+          node --check backend/app/static/js/api.js
+          node --check backend/app/static/js/app.js
+      - name: Check sensitive files are not committed
+        run: |
+          ! git ls-files | grep -E '(^\.env$|\.env\.local$|\.keystore$|\.jks$|\.p12$|\.pem$|\.key$)'

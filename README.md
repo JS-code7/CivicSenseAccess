@@ -11,12 +11,24 @@
 <p align="center">
 
   [![Project](https://img.shields.io/badge/PROJECT-CivicSense%20Access-16345B?style=for-the-badge)](https://github.com/JS-code7/CivicSenseAccess)
-  ![Version](https://img.shields.io/badge/VERSION-3.0-078A83?style=for-the-badge)
+  ![Version](https://img.shields.io/badge/VERSION-6.0-078A83?style=for-the-badge)
   ![Python](https://img.shields.io/badge/Python-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
   ![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
   ![Qt](https://img.shields.io/badge/Qt-6%20%2F%20QML-41CD52?style=for-the-badge&logo=qt&logoColor=white)
 
 </p>
+
+> **Live Web App (Vercel):** https://civicsense-access.vercel.app *(static/web routes live; set `DATABASE_URL` & `AUTH_SIGNING_KEY` in Vercel env vars to activate live Supabase PostgreSQL 17.12 persistence — see [VERCEL_DEPLOYMENT_GUIDE.md](docs/VERCEL_DEPLOYMENT_GUIDE.md))*  
+> **Android APK (Debug Testing Build):** Built locally with Qt 6.12.1 `arm64-v8a` (`65.69 MB`, SHA-256 `1fd18c8b90333996b7fa1f45d75c5cefbd9d497bddbd9a467ede72d6e9bc40d7`, pointing to `https://civicsense-access.vercel.app`). Upload to GitHub Releases & set `APK_DOWNLOAD_URL` — see [ANDROID_RELEASE_GUIDE.md](docs/ANDROID_RELEASE_GUIDE.md).
+
+### Key Documentation (Production Launch Branch)
+- [Technical Implementation Audit](docs/ANTIGRAVITY_IMPLEMENTATION_AUDIT.md)
+- [Production Readiness Report](docs/PRODUCTION_READINESS_REPORT.md)
+- [QA Test Report](docs/QA_TEST_REPORT.md)
+- [Vercel Deployment Guide](docs/VERCEL_DEPLOYMENT_GUIDE.md)
+- [Android Release Guide](docs/ANDROID_RELEASE_GUIDE.md)
+- [Environment Configuration Reference](docs/ENVIRONMENT_CONFIGURATION.md)
+- [Feature Status Matrix](docs/FEATURE_STATUS.md)
 
 <p align="center">
 

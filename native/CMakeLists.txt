@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 
+option(BUILD_QT_APP "Build Qt 6 QML application" ON)
+option(BUILD_TESTS "Build C++ unit tests" ON)
+set(CIVICSENSE_DEFAULT_API_URL "" CACHE STRING "Default HTTPS FastAPI backend URL compiled into the native app")
+
 add_library(civicsense_core STATIC
     src/domain/engines.cpp
     src/theme/ThemeManager.cpp
@@ -23,8 +27,20 @@ if(BUILD_QT_APP)
     find_package(Qt6 6.5 QUIET COMPONENTS Core Gui Qml Quick QuickControls2 QuickEffects Sql Network)
     if(Qt6_FOUND)
         qt_standard_project_setup(REQUIRES 6.5)
+        if(QT_KNOWN_POLICY_QTP0004)
+            qt_policy(SET QTP0004 NEW)
+        endif()
         qt_add_executable(civicsense_app
             app/main.cpp
+        )
+        if(NOT CIVICSENSE_DEFAULT_API_URL STREQUAL "")
+            target_compile_definitions(civicsense_app PRIVATE
+                CIVICSENSE_DEFAULT_API_URL="${CIVICSENSE_DEFAULT_API_URL}"
+            )
+        endif()
+        set_source_files_properties(
+            qml/assets/civic-community-illustration.png
+            PROPERTIES QT_RESOURCE_ALIAS "assets/civic-community-illustration.png"
         )
         qt_add_qml_module(civicsense_app
             URI CivicSense
@@ -41,6 +57,8 @@ if(BUILD_QT_APP)
                 qml/components/StatusChip.qml
                 qml/components/SourceEvidenceCard.qml
                 qml/components/ConfirmActionDialog.qml
+                qml/screens/SplashScreen.qml
+                qml/screens/SignInScreen.qml
                 qml/screens/HomeScreen.qml
                 qml/screens/AskScreen.qml
                 qml/screens/HealthScreen.qml
@@ -51,6 +69,8 @@ if(BUILD_QT_APP)
                 qml/screens/AacScreen.qml
                 qml/screens/EmergencyScreen.qml
                 qml/screens/EegResearchScreen.qml
+            RESOURCES
+                qml/assets/civic-community-illustration.png
         )
         target_link_libraries(civicsense_app PRIVATE
             civicsense_core
