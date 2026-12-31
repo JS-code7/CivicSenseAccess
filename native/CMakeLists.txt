@@ -57,6 +57,7 @@ if(BUILD_QT_APP)
                 qml/components/StatusChip.qml
                 qml/components/SourceEvidenceCard.qml
                 qml/components/ConfirmActionDialog.qml
+                qml/components/PageBurnOverlay.qml
                 qml/screens/SplashScreen.qml
                 qml/screens/SignInScreen.qml
                 qml/screens/HomeScreen.qml

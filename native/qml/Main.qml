@@ -14,10 +14,24 @@ ApplicationWindow {
     property string appState: "STARTING"
     property int currentTab: 0
     property string activeOverlay: ""
+    property int pendingTab: -1
+    property string pendingOverlay: ""
     property real startupProgress: 20
     property string startupMessage: "Checking backend connection and saved session…"
     property string toastMessage: ""
     property bool toastError: false
+
+    function navigateWithBurn(tabIdx, overlayName) {
+        if (overlayName === "emergency") {
+            // Emergency skips cinematic transitions for immediate clarity
+            win.activeOverlay = "emergency"
+            return
+        }
+        if (tabIdx === win.currentTab && overlayName === win.activeOverlay) return
+        win.pendingTab = tabIdx
+        win.pendingOverlay = overlayName
+        pageBurn.trigger()
+    }
 
     Component.onCompleted: {
         startupProgress = 45
@@ -44,12 +58,7 @@ ApplicationWindow {
         }
     }
 
-    Timer {
-        id: toastTimer
-        interval: 3200
-        repeat: false
-        onTriggered: win.toastMessage = ""
-    }
+    Timer { id: toastTimer; interval: 3200; repeat: false; onTriggered: win.toastMessage = "" }
 
     onClosing: function(close) {
         if (win.activeOverlay !== "") {
@@ -74,19 +83,13 @@ ApplicationWindow {
         highContrast: CivicTheme.surfaceMode === "high_contrast"
         backendStatus: civicBridge.backendStatusText
         apiBaseUrl: civicBridge.apiBaseUrl
-        onSignInRequested: function(email, password, rememberMe) {
-            civicBridge.loginAsync(email, password, rememberMe)
-        }
-        onRegisterRequested: function(displayName, email, password, rememberMe) {
-            civicBridge.registerAsync(displayName, email, password, rememberMe)
-        }
+        onSignInRequested: function(email, password, rememberMe) { civicBridge.loginAsync(email, password, rememberMe) }
+        onRegisterRequested: function(displayName, email, password, rememberMe) { civicBridge.registerAsync(displayName, email, password, rememberMe) }
         onGuestRequested: {
             civicBridge.enterGuestMode()
             win.appState = "GUEST_APP"
         }
-        onForgotPasswordRequested: function(email) {
-            civicBridge.requestPasswordResetAsync(email)
-        }
+        onForgotPasswordRequested: function(email) { civicBridge.requestPasswordResetAsync(email) }
         onApiUrlChangedRequested: function(newUrl) {
             civicBridge.apiBaseUrl = newUrl
             civicBridge.checkBackendHealthAsync()
@@ -95,33 +98,38 @@ ApplicationWindow {
 
     header: Rectangle {
         visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
-        height: 60
+        height: 62
         color: CivicTheme.glassSurface
         border.width: 1
         border.color: CivicTheme.border
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
+            anchors.leftMargin: 14
             anchors.rightMargin: 12
+            spacing: 8
+            Rectangle {
+                width: 32; height: 32; radius: 10; color: CivicTheme.yellow
+                Text { anchors.centerIn: parent; text: "✓"; color: CivicTheme.navy; font.bold: true; font.pixelSize: 16 }
+            }
             ColumnLayout {
                 spacing: 0
                 Text {
                     text: win.appState === "GUEST_APP" ? "CivicSense (Guest)" : ("CivicSense • " + civicBridge.userDisplayName)
                     color: CivicTheme.textPrimary
-                    font.pixelSize: Math.round(15 * CivicTheme.fontScale)
+                    font.pixelSize: Math.round(14 * CivicTheme.fontScale)
                     font.weight: Font.Bold
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 190
+                    Layout.maximumWidth: 165
                 }
                 Text {
                     text: civicBridge.backendOnline ? civicBridge.backendStatusText : "Offline Demo Mode"
                     color: civicBridge.backendOnline ? CivicTheme.teal : CivicTheme.warning
-                    font.pixelSize: Math.round(11 * CivicTheme.fontScale)
+                    font.pixelSize: Math.round(10 * CivicTheme.fontScale)
                 }
             }
             Item { Layout.fillWidth: true }
             Button {
-                Layout.minimumHeight: 40
+                Layout.minimumHeight: 38
                 text: civicBridge.language.toUpperCase()
                 onClicked: {
                     if (civicBridge.language === "en") civicBridge.language = "hi"
@@ -130,8 +138,8 @@ ApplicationWindow {
                 }
             }
             Button {
-                Layout.minimumHeight: 40
-                text: "Sign out"
+                Layout.minimumHeight: 38
+                text: "Out"
                 onClicked: {
                     civicBridge.logoutAsync()
                     win.activeOverlay = ""
@@ -142,26 +150,27 @@ ApplicationWindow {
     }
 
     StackLayout {
+        id: stackLayout
         anchors.fill: parent
         visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
         currentIndex: win.activeOverlay !== "" ? 5 : win.currentTab
 
         HomeScreen {
-            onOpenAsk: win.activeOverlay = "ask"
-            onNavigateTab: function(idx) { win.activeOverlay = ""; win.currentTab = idx }
-            onOpenAac: win.activeOverlay = "aac"
-            onOpenEmergency: win.activeOverlay = "emergency"
+            onOpenAsk: win.navigateWithBurn(win.currentTab, "ask")
+            onNavigateTab: function(idx) { win.navigateWithBurn(idx, "") }
+            onOpenAac: win.navigateWithBurn(win.currentTab, "aac")
+            onOpenEmergency: win.navigateWithBurn(win.currentTab, "emergency")
         }
         HealthScreen {
-            onOpenEmergency: win.activeOverlay = "emergency"
-            onOpenEeg: win.activeOverlay = "eeg"
+            onOpenEmergency: win.navigateWithBurn(win.currentTab, "emergency")
+            onOpenEeg: win.navigateWithBurn(win.currentTab, "eeg")
         }
         GovernmentScreen {}
         EverydayScreen {}
         MySpaceScreen {
-            onOpenAac: win.activeOverlay = "aac"
-            onOpenEeg: win.activeOverlay = "eeg"
-            onOpenThemes: win.activeOverlay = "themes"
+            onOpenAac: win.navigateWithBurn(win.currentTab, "aac")
+            onOpenEeg: win.navigateWithBurn(win.currentTab, "eeg")
+            onOpenThemes: win.navigateWithBurn(win.currentTab, "themes")
         }
         Loader {
             source: win.activeOverlay === "ask" ? "screens/AskScreen.qml"
@@ -172,7 +181,7 @@ ApplicationWindow {
                   : ""
             onLoaded: {
                 if (item && item.hasOwnProperty("closeRequested")) {
-                    item.closeRequested.connect(function() { win.activeOverlay = "" })
+                    item.closeRequested.connect(function() { win.navigateWithBurn(win.currentTab, "") })
                 }
                 if (item && item.hasOwnProperty("themeApplied")) {
                     item.themeApplied.connect(function(themeId) {
@@ -183,15 +192,24 @@ ApplicationWindow {
         }
     }
 
+    // Native Signature Page-Burning Transition Layer
+    PageBurnOverlay {
+        id: pageBurn
+        onMidpointReached: {
+            if (win.pendingTab >= 0) win.currentTab = win.pendingTab
+            win.activeOverlay = win.pendingOverlay
+        }
+    }
+
     Rectangle {
         visible: win.toastMessage !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 76
+        anchors.bottomMargin: 82
         width: Math.min(parent.width - 32, 340)
         implicitHeight: toastLbl.implicitHeight + 18
-        radius: 12
-        color: win.toastError ? "#991B1B" : "#18345B"
+        radius: 14
+        color: win.toastError ? "#991B1B" : "#11243E"
         Text {
             id: toastLbl
             anchors.centerIn: parent
@@ -207,7 +225,7 @@ ApplicationWindow {
 
     footer: Rectangle {
         visible: win.appState === "MAIN_APP" || win.appState === "GUEST_APP"
-        height: 66
+        height: 68
         color: CivicTheme.glassSurface
         border.width: 1
         border.color: CivicTheme.border
@@ -216,16 +234,23 @@ ApplicationWindow {
             anchors.leftMargin: 6
             anchors.rightMargin: 6
             Repeater {
-                model: ["Home", "Health", "Gov", "Everyday", "My Space"]
-                delegate: Button {
+                model: ["Home", "Health", "Gov", "Daily", "Space"]
+                delegate: Rectangle {
                     Layout.fillWidth: true
-                    Layout.minimumHeight: CivicTheme.minTouchHeight
-                    flat: true
-                    text: modelData
-                    font.weight: win.currentTab === index && win.activeOverlay === "" ? Font.Bold : Font.Normal
-                    onClicked: {
-                        win.activeOverlay = ""
-                        win.currentTab = index
+                    Layout.fillHeight: true
+                    Layout.margins: 5
+                    radius: 14
+                    color: (win.currentTab === index && win.activeOverlay === "") ? CivicTheme.accentSoft : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData
+                        color: (win.currentTab === index && win.activeOverlay === "") ? CivicTheme.teal : CivicTheme.textSecondary
+                        font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                        font.weight: (win.currentTab === index && win.activeOverlay === "") ? Font.Bold : Font.Medium
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: win.navigateWithBurn(index, "")
                     }
                 }
             }
