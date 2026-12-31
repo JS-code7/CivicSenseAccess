@@ -59,6 +59,7 @@ if(BUILD_QT_APP)
                 qml/components/ConfirmActionDialog.qml
                 qml/components/PageBurnOverlay.qml
                 qml/screens/SplashScreen.qml
+                qml/screens/OnboardingScreen.qml
                 qml/screens/SignInScreen.qml
                 qml/screens/HomeScreen.qml
                 qml/screens/AskScreen.qml

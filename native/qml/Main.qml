@@ -10,7 +10,7 @@ ApplicationWindow {
     title: "CivicSense Access"
     color: CivicTheme.background
 
-    // App-level entry state machine: STARTING | SIGN_IN | MAIN_APP | GUEST_APP
+    // App-level entry state machine: STARTING | ONBOARDING | SIGN_IN | MAIN_APP | GUEST_APP
     property string appState: "STARTING"
     property int currentTab: 0
     property string activeOverlay: ""
@@ -44,7 +44,7 @@ ApplicationWindow {
             win.startupProgress = 100
             win.startupMessage = online ? "Connected to CivicSense backend." : "Offline mode ready (local demo orchestrator)."
             if (win.appState === "STARTING" && !civicBridge.authenticated) {
-                win.appState = "SIGN_IN"
+                win.appState = "ONBOARDING"
             }
         }
         function onAuthSucceeded() {
@@ -72,7 +72,14 @@ ApplicationWindow {
         visible: win.appState === "STARTING"
         progress: win.startupProgress
         statusMessage: win.startupMessage
-        onSkipRequested: win.appState = "SIGN_IN"
+        onSkipRequested: win.appState = "ONBOARDING"
+    }
+
+    OnboardingScreen {
+        anchors.fill: parent
+        visible: win.appState === "ONBOARDING"
+        backendStatus: civicBridge.backendStatusText
+        onFinished: win.appState = "SIGN_IN"
     }
 
     SignInScreen {
@@ -128,6 +135,11 @@ ApplicationWindow {
                 }
             }
             Item { Layout.fillWidth: true }
+            Button {
+                Layout.minimumHeight: 38
+                text: "Quick"
+                onClicked: quickSheet.open()
+            }
             Button {
                 Layout.minimumHeight: 38
                 text: civicBridge.language.toUpperCase()
@@ -189,6 +201,25 @@ ApplicationWindow {
                     })
                 }
             }
+        }
+    }
+
+    // Command-First Quick-Action Sheet
+    Dialog {
+        id: quickSheet
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 340)
+        modal: true
+        title: "Quick Jump & Actions"
+        ColumnLayout {
+            width: parent.width
+            spacing: 8
+            Button { Layout.fillWidth: true; Layout.minimumHeight: 46; text: "Ask AI Assistant"; onClicked: { quickSheet.close(); win.navigateWithBurn(win.currentTab, "ask") } }
+            Button { Layout.fillWidth: true; Layout.minimumHeight: 46; text: "Switch Experience Theme"; onClicked: { quickSheet.close(); win.navigateWithBurn(win.currentTab, "themes") } }
+            Button { Layout.fillWidth: true; Layout.minimumHeight: 46; text: "AAC Phrase Board"; onClicked: { quickSheet.close(); win.navigateWithBurn(win.currentTab, "aac") } }
+            Button { Layout.fillWidth: true; Layout.minimumHeight: 46; text: civicBridge.darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"; onClicked: { civicBridge.darkMode = !civicBridge.darkMode; quickSheet.close() } }
+            Button { Layout.fillWidth: true; Layout.minimumHeight: 46; text: "Emergency Plan (112)"; onClicked: { quickSheet.close(); win.navigateWithBurn(win.currentTab, "emergency") } }
+            Button { Layout.fillWidth: true; text: "Close"; flat: true; onClicked: quickSheet.close() }
         }
     }
 

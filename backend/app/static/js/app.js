@@ -87,13 +87,14 @@
     profile: {}, summary: null,
     journeys: [], journeyFilter: "", govServices: [], govSearch: "",
     documents: [], docSearch: "", docCat: "", docReadiness: null, docMeta: {},
-    reminders: [], notifications: [], unread: 0, showArchived: false,
+    reminders: [], notifications: [], unread: 0, showArchived: false, notifCat: "all",
     sessions: [], activeSessionId: null, messages: [], lastAi: null, draftTranscript: "",
     sources: [], srcSearch: "",
     healthTab: "medications", healthItems: [], allergyResult: null,
     everydayTab: "bills", everydayItems: [],
     aacPhrases: [], consents: [], devices: [],
     scrollPositions: {},
+    syncError: "",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -251,8 +252,10 @@
       state.androidRelease = rel;
       applyThemeTokens();
       await Promise.all([loadHealth(), loadEveryday()]);
+      state.syncError = "";
     } catch (e) {
-      toast(e.message, "err");
+      state.syncError = e.message || "Unable to reach backend.";
+      toast(state.syncError, "err");
     } finally {
       state.loading = false;
     }
@@ -307,21 +310,111 @@
     `, (body) => { body.querySelector("#emClose").onclick = closeModal; });
   }
 
+  function copyTextWithFeedback(text, btn) {
+    if (!navigator.clipboard) return toast("Clipboard unavailable in this browser", "err");
+    navigator.clipboard.writeText(text).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      btn.disabled = true;
+      setTimeout(() => { btn.textContent = prev; btn.disabled = false; }, 1400);
+    }).catch(() => toast("Could not copy text", "err"));
+  }
+
+  function openJourneyWizard(journey) {
+    const steps = (journey.steps && journey.steps.length) ? journey.steps : [
+      { step_index: 0, prompt: "Review requirements", answer_text: "", status: "pending" },
+      { step_index: 1, prompt: "Confirm details", answer_text: "", status: "pending" },
+      { step_index: 2, prompt: "Verify documents & final review", answer_text: "", status: "pending" },
+    ];
+    let cur = Math.min(Math.max(0, steps.findIndex((s) => s.status !== "completed")), steps.length - 1);
+    if (cur < 0) cur = steps.length - 1;
+    const draft = {};
+    steps.forEach((s) => { draft[s.step_index] = s.answer_text || ""; });
+
+    const drawWizard = (body) => {
+      const st = steps[cur];
+      const isLast = cur === steps.length - 1;
+      const pct = Math.round(((cur + 1) / steps.length) * 100);
+      body.innerHTML = `
+        <div class="stack">
+          <div class="wizard-bar">
+            ${steps.map((x, idx) => `<div class="wizard-step-pill ${idx === cur ? "active" : x.status === "completed" ? "done" : ""}">Step ${idx + 1}</div>`).join("")}
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="notice"><strong>Step ${cur + 1} of ${steps.length}:</strong>&nbsp;${esc(st.prompt)}</div>
+          ${isLast ? `<div class="surface-subtle stack-sm"><strong style="font-size:0.86rem;">Review Summary (preserved values)</strong>${steps.slice(0, -1).map((x, i) => `<div class="tiny"><strong>Step ${i + 1}:</strong> ${esc(draft[x.step_index] || "(no note yet)")}</div>`).join("")}</div>` : ""}
+          <div>
+            <label class="field-label" for="wzAns">${isLast ? "Final confirmation note (required to complete)" : "Step notes / confirmation"}</label>
+            <textarea id="wzAns" placeholder="Enter your note or confirmation…">${esc(draft[st.step_index])}</textarea>
+            <div id="wzErr" class="tiny" style="color:var(--cs-red);margin-top:4px;display:none;">Please enter at least 3 characters before continuing.</div>
+          </div>
+          ${isLast ? `<label class="list-item" style="cursor:pointer;"><input type="checkbox" id="wzConfirm" /> <span>I have reviewed all checklist steps and want to mark this draft journey complete.</span></label>` : ""}
+          <div class="row-between">
+            <button id="wzPrev" class="btn" type="button" ${cur === 0 ? "disabled" : ""}>← Previous</button>
+            <button id="wzNext" class="btn btn-primary" type="button">${isLast ? "Confirm & Complete" : "Save & Next Step →"}</button>
+          </div>
+        </div>
+      `;
+      body.querySelector("#wzAns").oninput = (e) => { draft[st.step_index] = e.target.value; };
+      body.querySelector("#wzPrev").onclick = () => { if (cur > 0) { cur--; drawWizard(body); } };
+      body.querySelector("#wzNext").onclick = async (e) => {
+        const val = body.querySelector("#wzAns").value.trim();
+        const errEl = body.querySelector("#wzErr");
+        if (val.length < 3) { errEl.style.display = "block"; body.querySelector("#wzAns").focus(); return; }
+        if (isLast && !body.querySelector("#wzConfirm").checked) {
+          toast("Please tick the confirmation box before completing.", "err"); return;
+        }
+        errEl.style.display = "none";
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          await API.saveJourneyStep(journey.id, { step_index: st.step_index, answer_text: val, status: "completed" });
+          st.answer_text = val; st.status = "completed";
+          if (isLast) {
+            await API.completeJourney(journey.id);
+            closeModal();
+            toast("Journey completed and saved!", "ok");
+            await loadAllData(); render();
+          } else {
+            cur++;
+            toast(`Step ${cur} saved`, "ok");
+            drawWizard(body);
+          }
+        } catch (err) {
+          toast(err.message, "err");
+          btn.disabled = false;
+        }
+      };
+    };
+    openModal(`Guided Flow — ${journey.title}`, `<div id="wzMount"></div>`, drawWizard);
+  }
+
   function openCommandPalette() {
-    const items = NAV_ITEMS.map((n) => ({ id: n.id, label: t(n.id), icon: n.icon }));
-    openModal("Quick Jump (Ctrl+K)", `
+    const items = [
+      ...NAV_ITEMS.map((n) => ({ label: t(n.id), group: "Navigate", icon: n.icon, run: () => navigate(n.id) })),
+      { label: "Switch Theme: Everyday Life", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "everyday_life" }) },
+      { label: "Switch Theme: Kids Play & Discover", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "kids_play" }) },
+      { label: "Switch Theme: Wonderland", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "wonderland" }) },
+      { label: "Toggle Light / Dark Mode", group: "Display", icon: "moon", run: () => savePref({ appearance: state.prefs.appearance === "dark" ? "light" : "dark" }) },
+      { label: "Language: English (EN)", group: "Language", icon: "ask", run: () => savePref({ language: "en" }) },
+      { label: "Language: हिन्दी (HI)", group: "Language", icon: "ask", run: () => savePref({ language: "hi" }) },
+      { label: "Language: ગુજરાતી (GU)", group: "Language", icon: "ask", run: () => savePref({ language: "gu" }) },
+      { label: "Preview Page-Burn Effect", group: "Motion", icon: "activity", run: () => { if (M) M.runPageBurn(() => {}); } },
+      { label: "Open Emergency Plan (112)", group: "Safety", icon: "emergency", run: () => openEmergencyModal() },
+    ];
+    openModal("Quick Jump & Actions (Ctrl+K)", `
       <div class="stack">
-        <input id="cmdFilter" class="input" placeholder="Search screens, themes, or actions…" autofocus />
-        <div id="cmdList" class="stack-sm" style="max-height:320px;overflow-y:auto;"></div>
+        <input id="cmdFilter" class="input" placeholder="Search screens, themes, language, or actions…" autofocus />
+        <div id="cmdList" class="stack-sm" style="max-height:340px;overflow-y:auto;"></div>
       </div>
     `, (body) => {
       const draw = (q = "") => {
         const ql = q.toLowerCase();
-        const matches = items.filter((it) => !ql || it.label.toLowerCase().includes(ql) || it.id.includes(ql));
+        const matches = items.filter((it) => !ql || it.label.toLowerCase().includes(ql) || it.group.toLowerCase().includes(ql));
         body.querySelector("#cmdList").innerHTML = matches.length
-          ? matches.map((it) => `<button type="button" class="list-item" style="width:100%;cursor:pointer;justify-content:flex-start;align-items:center;" data-cmd-go="${it.id}">${I[it.icon]("icon-svg")}<strong>${esc(it.label)}</strong></button>`).join("")
-          : `<div class="empty-state">No matching destinations.</div>`;
-        body.querySelectorAll("[data-cmd-go]").forEach((b) => (b.onclick = () => { closeModal(); navigate(b.dataset.cmdGo); }));
+          ? matches.map((it, idx) => `<button type="button" class="list-item" style="width:100%;cursor:pointer;justify-content:space-between;align-items:center;" data-cmd-idx="${idx}"><span class="row">${I[it.icon]("icon-svg")}<strong>${esc(it.label)}</strong></span><span class="pill">${esc(it.group)}</span></button>`).join("")
+          : `<div class="empty-state">No matching commands.</div>`;
+        body.querySelectorAll("[data-cmd-idx]").forEach((b) => (b.onclick = () => { closeModal(); matches[Number(b.dataset.cmdIdx)].run(); }));
       };
       draw("");
       body.querySelector("#cmdFilter").oninput = (e) => draw(e.target.value);
@@ -579,6 +672,7 @@
               ${steps.map((st) => `<div class="timeline-node ${st.status === "completed" ? "done" : ""}"><div class="row-between"><div><strong style="font-size:0.86rem;">${esc(st.prompt)}</strong>${st.answer_text ? `<div class="tiny">${esc(st.answer_text)}</div>` : ""}</div><button class="btn btn-sm" type="button" data-jstep="${esc(j.id)}|${st.step_index}|${esc(st.prompt)}|${esc(st.answer_text)}">${st.status === "completed" ? "Edit" : "Save"}</button></div></div>`).join("")}
             </div>
             <div class="row">
+              <button class="btn btn-sm btn-primary" type="button" data-jwiz="${esc(j.id)}">Open Guided Wizard</button>
               ${j.status === "in_progress" ? `<button class="btn btn-sm" type="button" data-jact="pause|${esc(j.id)}">Pause</button>` : ""}
               ${j.status === "paused" ? `<button class="btn btn-sm" type="button" data-jact="resume|${esc(j.id)}">Resume</button>` : ""}
               ${j.status !== "completed" && j.status !== "cancelled" ? `<button class="btn btn-sm btn-accent" type="button" data-jact="complete|${esc(j.id)}">Complete</button><button class="btn btn-sm" type="button" data-jact="cancel|${esc(j.id)}">Cancel</button>` : ""}
@@ -698,6 +792,14 @@
   }
 
   function renderAlerts() {
+    const filtered = state.notifications.filter((n) => {
+      if (state.notifCat === "all") return true;
+      if (state.notifCat === "unread") return !n.is_read;
+      return (n.category || "general").toLowerCase() === state.notifCat;
+    });
+    const unreadItems = filtered.filter((n) => !n.is_read);
+    const readItems = filtered.filter((n) => n.is_read);
+    const renderNotifRow = (n) => `<div class="list-item" style="${n.is_read ? "opacity:0.78;" : "box-shadow:inset 4px 0 0 var(--accent);"}"><div><strong>${esc(n.title)}</strong><div class="muted">${esc(n.body)}</div><div class="tiny">${esc(n.category)} • ${esc(n.delivery_state)}</div></div><div class="row">${!n.is_read ? `<button class="btn btn-sm" type="button" data-nread="${esc(n.id)}">Read</button>` : ""}${!n.archived ? `<button class="btn btn-sm" type="button" data-narch="${esc(n.id)}">Archive</button>` : ""}<button class="btn btn-sm btn-danger" type="button" data-ndel="${esc(n.id)}">✕</button></div></div>`;
     return `
       <div class="notice reveal">${I.alerts("icon-svg")}<div><strong>CivicPulse Delivery:</strong> Persistent <strong>in-app notifications</strong> only. OS push notifications are not configured on this deployment.</div></div>
       <div class="bento-asymmetric reveal reveal-d1">
@@ -709,7 +811,11 @@
               <button id="readAllBtn" class="btn btn-sm" type="button">Mark all read</button>
             </div>
           </div>
-          ${state.notifications.length ? state.notifications.map((n) => `<div class="list-item" style="${n.is_read ? "opacity:0.74;" : "border-left:4px solid var(--accent);"}"><div><strong>${esc(n.title)}</strong><div class="muted">${esc(n.body)}</div><div class="tiny">${esc(n.category)} • ${esc(n.delivery_state)}</div></div><div class="row">${!n.is_read ? `<button class="btn btn-sm" type="button" data-nread="${esc(n.id)}">Read</button>` : ""}${!n.archived ? `<button class="btn btn-sm" type="button" data-narch="${esc(n.id)}">Archive</button>` : ""}<button class="btn btn-sm btn-danger" type="button" data-ndel="${esc(n.id)}">✕</button></div></div>`).join("") : `<div class="empty-state">Inbox is empty.</div>`}
+          <div class="tab-bar">${["all", "unread", "reminders", "journeys", "system"].map((c) => `<button type="button" class="btn btn-sm ${state.notifCat === c ? "btn-active" : ""}" data-ncat="${c}" style="text-transform:capitalize;">${c}</button>`).join("")}</div>
+          ${filtered.length ? `
+            ${unreadItems.length ? `<div class="tiny" style="font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">Unread (${unreadItems.length})</div>${unreadItems.map(renderNotifRow).join("")}` : ""}
+            ${readItems.length ? `<div class="tiny" style="font-weight:800;letter-spacing:0.06em;text-transform:uppercase;margin-top:6px;">Read (${readItems.length})</div>${readItems.map(renderNotifRow).join("")}` : ""}
+          ` : `<div class="empty-state">No notifications match this filter.</div>`}
         </section>
 
         <section class="surface stack">
@@ -748,7 +854,10 @@
             <strong>${esc(s.title)}</strong>
             <div class="tiny">${esc(s.issuer)} • v${esc(s.version_date)} • Checked ${esc(s.last_checked)}</div>
             <p class="muted" style="margin:4px 0;">${esc(s.excerpt)}</p>
-            <button class="btn btn-sm" type="button" data-src-rep="${esc(s.source_id)}">Report Issue</button>
+            <div class="row">
+              <button class="btn btn-sm" type="button" data-copy="${esc(s.source_id)}">Copy ID</button>
+              <button class="btn btn-sm" type="button" data-src-rep="${esc(s.source_id)}">Report Issue</button>
+            </div>
           </div>`).join("")}
         </div>
       </section>
@@ -823,7 +932,7 @@
           <div><span class="section-eyebrow">Native Mobile</span><h2 class="section-title">Android Application (Qt 6.12)</h2></div>
           <div class="row"><span class="pill pill-blue">${esc(rel.architecture || "arm64-v8a")}</span><span class="pill pill-warn">${esc(rel.build_type || "Debug (Testing)")}</span><span class="pill">${esc(rel.file_size || "69.12 MB")}</span></div>
           <p class="muted" style="margin:0;">Genuine native C++20 / Qt 6.12 / QML Android APK built with real HTTPS FastAPI authentication and page-burn transitions.</p>
-          <div class="tiny" style="word-break:break-all;"><strong>SHA-256:</strong> <code>${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}</code></div>
+          <div class="tiny" style="word-break:break-all;"><strong>SHA-256:</strong> <code>${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}</code> <button class="btn btn-sm" type="button" style="min-height:28px;padding:2px 8px;margin-left:4px;" data-copy="${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}">Copy</button></div>
           <a class="btn btn-accent btn-block magnetic" href="${esc(apkHref)}" target="_blank" rel="noopener">${I.download("icon-sm")}Download Android APK</a>
         </section>
       </div>
@@ -873,7 +982,8 @@
       myspace: renderMySpace, eeg: renderEeg,
     };
     const main = $("mainContent");
-    main.innerHTML = (views[state.route] || renderHome)();
+    const errBanner = state.syncError ? `<div class="notice notice-err"><div><strong>Sync issue:</strong> ${esc(state.syncError)}</div><button id="retrySyncBtn" class="btn btn-sm" type="button" style="margin-left:auto;">Retry</button></div>` : "";
+    main.innerHTML = errBanner + (views[state.route] || renderHome)();
     bindRouteEvents();
     if (M) {
       M.observeReveals(main);
@@ -884,6 +994,10 @@
 
   function bindRouteEvents() {
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
+    document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyTextWithFeedback(b.dataset.copy, b)));
+    document.querySelectorAll("[data-ncat]").forEach((b) => (b.onclick = () => { state.notifCat = b.dataset.ncat; render(); }));
+    document.querySelectorAll("[data-jwiz]").forEach((b) => (b.onclick = () => { const j = state.journeys.find((x) => x.id === b.dataset.jwiz); if (j) openJourneyWizard(j); }));
+    if ($("retrySyncBtn")) $("retrySyncBtn").onclick = async () => { await loadAllData(); render(); };
     document.querySelectorAll("[data-action='emergency']").forEach((b) => (b.onclick = openEmergencyModal));
     document.querySelectorAll("[data-rdone]").forEach((b) => (b.onclick = async () => {
       try { await API.completeReminder(b.dataset.rdone); toast("Reminder completed", "ok"); await loadAllData(); render(); } catch (e) { toast(e.message, "err"); }

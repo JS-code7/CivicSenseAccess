@@ -405,6 +405,25 @@ public:
         });
     }
 
+    Q_INVOKABLE void saveJourneyStepAsync(const QString& journeyId, int stepIndex, const QString& answerText, const QString& status = "completed") {
+        if (!requireBackendForMutation()) return;
+        sendJson("POST", "/api/v1/journeys/" + journeyId + "/steps",
+                 {{"step_index", stepIndex}, {"answer_text", answerText}, {"status", status}}, true,
+                 [this](int code, const QJsonObject&, const QString& err) {
+            if (code >= 200 && code < 300) { syncAllAsync(); emit actionFeedback("Step saved.", false); }
+            else { emit actionFeedback(err.isEmpty() ? "Could not save step." : err, true); }
+        });
+    }
+
+    Q_INVOKABLE void completeJourneyAsync(const QString& journeyId) {
+        if (!requireBackendForMutation()) return;
+        sendJson("POST", "/api/v1/journeys/" + journeyId + "/complete", {}, true,
+                 [this](int code, const QJsonObject&, const QString& err) {
+            if (code >= 200 && code < 300) { syncAllAsync(); emit actionFeedback("Journey marked complete.", false); }
+            else { emit actionFeedback(err.isEmpty() ? "Could not complete journey." : err, true); }
+        });
+    }
+
     Q_INVOKABLE void createDocumentAsync(const QString& title, const QString& status) {
         if (!requireBackendForMutation()) return;
         sendJson("POST", "/api/v1/documents", {{"title", title}, {"status", status}, {"category", "General"}, {"required", true}}, true,

@@ -220,6 +220,33 @@ LIVE_APP_HTML = r"""<!DOCTYPE html>
       </div>
     </section>
 
+    <section class="ln-section" style="padding-top:16px;">
+      <div class="ln-container">
+        <div class="ln-sec-head reveal" style="text-align:center;margin:0 auto 24px;">
+          <span class="section-eyebrow">Trust & Clarity</span>
+          <h2>Frequently asked questions.</h2>
+        </div>
+        <div class="ln-faq-list reveal">
+          <details class="ln-faq-item">
+            <summary>Does CivicSense Access submit official government applications?</summary>
+            <p>No. Government pathways are currently clearly labelled demonstration preparation checklists (<code>DEMO-GOV-001</code>) that help citizens organize documents before visiting an authorised office or official portal.</p>
+          </details>
+          <details class="ln-faq-item">
+            <summary>How is my personal data protected and separated?</summary>
+            <p>Accounts use Argon2id password hashing, short-lived signed access tokens, and rotated hashed refresh sessions. Profile ownership is verified strictly server-side; changing request headers can never access another user's records.</p>
+          </details>
+          <details class="ln-faq-item">
+            <summary>Are the web app and Android APK using the same architecture?</summary>
+            <p>Yes. The Android APK is a genuine native C++20 / Qt 6.12 / QML application (not a WebView) built to connect over HTTPS to the same FastAPI backend, six engines, and three experience themes.</p>
+          </details>
+          <details class="ln-faq-item">
+            <summary>Can I turn off the page-burning transition and animations?</summary>
+            <p>Yes. Open Accessibility and set <strong>Cinematic Motion</strong> to <em>Full Experience</em>, <em>Balanced</em>, <em>Reduced</em>, or <em>Off</em>. OS reduced-motion preferences are respected automatically, and Emergency (112) always opens instantly.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <section class="ln-container" style="margin-top:12px;">
       <div class="ln-cta-band reveal">
         <h2>Ready to experience CivicSense Access?</h2>

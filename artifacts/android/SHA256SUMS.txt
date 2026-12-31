@@ -1,1 +1,1 @@
-﻿7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631  CivicSenseAccess-debug-arm64-v8a.apk  # BuildType=Debug Size=69.12MB Built=2026-12-31T10:08:34Z
+﻿39050ee2cedaca933d1d2d69660e5dec34e4a7f9a0e739207e19a57b1f531070  CivicSenseAccess-debug-arm64-v8a.apk  # BuildType=Debug Size=69.23MB Built=2026-12-31T10:35:14Z
