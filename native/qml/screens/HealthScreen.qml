@@ -3,57 +3,124 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 ScrollView {
+    id: root
     signal openEmergency()
     signal openEeg()
-    property string allergyResult: ""
+    property string allergyVerdict: ""
+    property string allergyDisclaimer: ""
+
+    clip: true
+    contentWidth: availableWidth
 
     ColumnLayout {
-        width: parent.width - 32
-        x: 16
-        spacing: 12
+        width: root.availableWidth - 28
+        x: 14
+        spacing: CivicTheme.spacingMd
 
-        Text {
-            text: "Health & Care Coordination"
-            color: CivicTheme.textPrimary
-            font.pixelSize: Math.round(18 * CivicTheme.fontScale)
-            font.weight: Font.Bold
+        Item { height: 4 }
+        CivicHeader {
+            eyebrow: "Care Coordination"
+            title: "Health & Wellness"
+            badgeText: "Non-diagnostic"
+            badgeTone: CivicTheme.warning
         }
-        StatusChip { text: "Non-diagnostic • Local records only"; tone: CivicTheme.warning }
 
-        Rectangle {
+        GlassSurface {
+            subtle: true
             Layout.fillWidth: true
-            implicitHeight: allergyCol.implicitHeight + 28
-            radius: CivicTheme.radiusCard
-            color: CivicTheme.surface
-            border.width: 1
-            border.color: CivicTheme.border
+            implicitHeight: discText.implicitHeight + 24
+            Text {
+                id: discText
+                anchors.fill: parent
+                anchors.margins: 12
+                wrapMode: Text.WordWrap
+                color: CivicTheme.textSecondary
+                font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                text: "CivicSense supports user-entered reminders and label text checks only. It never diagnoses conditions, alters medication doses, or claims Health Connect / Apple Health integration."
+            }
+        }
+
+        GlassSurface {
+            Layout.fillWidth: true
+            implicitHeight: allergyCol.implicitHeight + 32
             ColumnLayout {
                 id: allergyCol
                 anchors.fill: parent
-                anchors.margins: 14
-                spacing: 8
-                Text { text: "Allergy Ingredient Preflight"; color: CivicTheme.textPrimary; font.weight: Font.DemiBold }
-                TextField { id: ingField; Layout.fillWidth: true; placeholderText: "Paste package ingredients..." }
-                TextField { id: algField; Layout.fillWidth: true; text: "peanut, milk" }
-                Button {
+                anchors.margins: 16
+                spacing: 10
+
+                CivicSectionHeader {
+                    eyebrow: "Text-Match Preflight"
+                    title: "Allergy Ingredient Check"
+                }
+                CivicTextField {
+                    id: ingField
                     Layout.fillWidth: true
-                    Layout.minimumHeight: CivicTheme.minTouchHeight
+                    label: "Package ingredients"
+                    placeholderText: "Paste package ingredients list…"
+                }
+                CivicTextField {
+                    id: algField
+                    Layout.fillWidth: true
+                    label: "Known allergens (comma-separated)"
+                    text: "peanut, milk"
+                }
+                CivicButton {
+                    Layout.fillWidth: true
+                    variant: "accent"
                     text: "Check Label Text"
                     onClicked: {
                         var res = civicBridge.checkAllergy(ingField.text, algField.text)
-                        allergyResult = res.verdict + " — " + res.disclaimer
+                        root.allergyVerdict = res.verdict || ""
+                        root.allergyDisclaimer = res.disclaimer || ""
                     }
                 }
-                Text {
+                GlassSurface {
+                    visible: root.allergyVerdict !== ""
+                    subtle: true
                     Layout.fillWidth: true
-                    visible: allergyResult !== ""
-                    wrapMode: Text.WordWrap
-                    color: CivicTheme.textSecondary
-                    text: allergyResult
+                    implicitHeight: verdictCol.implicitHeight + 24
+                    ColumnLayout {
+                        id: verdictCol
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 5
+                        StatusChip {
+                            text: root.allergyVerdict
+                            tone: root.allergyVerdict.indexOf("found") >= 0 ? CivicTheme.danger
+                                : root.allergyVerdict.indexOf("May") >= 0 ? CivicTheme.warning
+                                : CivicTheme.info
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            color: CivicTheme.textSecondary
+                            font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                            text: root.allergyDisclaimer
+                        }
+                    }
                 }
             }
         }
-        Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Emergency Plan (SOS)"; onClicked: openEmergency() }
-        Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "EEG Research Demo (Simulation)"; onClicked: openEeg() }
+
+        CivicSectionHeader {
+            eyebrow: "Safety & Research"
+            title: "Additional tools"
+        }
+
+        CivicButton {
+            Layout.fillWidth: true
+            Layout.minimumHeight: CivicTheme.primaryTouchHeight
+            variant: "danger"
+            text: "Emergency Plan (tel:112)"
+            onClicked: root.openEmergency()
+        }
+        CivicButton {
+            Layout.fillWidth: true
+            variant: "secondary"
+            text: "EEG Research Demo (Simulation Only)"
+            onClicked: root.openEeg()
+        }
+        Item { height: 18 }
     }
 }

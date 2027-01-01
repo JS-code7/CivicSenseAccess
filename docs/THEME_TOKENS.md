@@ -1,11 +1,8 @@
-# Theme Tokens Reference — CivicSense Access v3.0
+# Theme Tokens Reference — CivicSense Access (MynU Ceramic)
 
-Central C++20 definition: [`native/include/civicsense/theme/ThemeTokens.h`](../native/include/civicsense/theme/ThemeTokens.h) and [`ThemeManager.cpp`](../native/src/theme/ThemeManager.cpp).  
-QML mirror: `ThemeRoot.qml`, `KidsTheme.qml`, `EverydayTheme.qml`, `WonderlandTheme.qml`, `HighContrastTheme.qml`.
+Exact source-extracted tokens from `C:\Users\Jeet soni\Downloads\mynu-b4-main\mynu-b4-main\app\globals.css`, synchronized across:
+- Web CSS: [`backend/app/static/css/tokens.css`](../backend/app/static/css/tokens.css)
+- C++20 Core: [`native/src/theme/ThemeManager.cpp`](../native/src/theme/ThemeManager.cpp)
+- Native QML: [`native/qml/themes/CivicTheme.qml`](../native/qml/themes/CivicTheme.qml) + `EverydayTheme.qml`, `KidsTheme.qml`, `WonderlandTheme.qml`, `HighContrastTheme.qml`
 
-Token groups:
-- Surfaces: `backgroundPrimary`, `backgroundSecondary`, `surfacePrimary`, `surfaceSecondary`, `surfaceGlass`, `surfaceElevated`
-- Text: `textPrimary`, `textSecondary`, `textMuted`
-- Brand & Interaction: `primary`, `primaryPressed`, `primarySelected`, `accent`, `accentSecondary`
-- Status (always paired with text/icon): `success`, `warning`, `error`, `information`, `neutral`
-- Chrome: `border`, `focus`, `disabled`, `overlay`
+See [`MYNU_VISUAL_REFERENCE_AUDIT.md`](MYNU_VISUAL_REFERENCE_AUDIT.md) and [`CIVICSENSE_MYNU_DESIGN_SPEC.md`](CIVICSENSE_MYNU_DESIGN_SPEC.md) for the complete palette, texture, typography, and mapping tables.

@@ -1,6 +1,12 @@
 pragma Singleton
 import QtQuick
 
+/*
+  Unified CivicSense Access QML Design Token Singleton.
+  Delegates palette resolution to ThemeRoot so EverydayTheme, KidsTheme,
+  WonderlandTheme, and HighContrastTheme stay strictly synchronized with
+  native/src/theme/ThemeManager.cpp and backend/app/static/css/tokens.css.
+*/
 QtObject {
     property bool darkMode: civicBridge ? civicBridge.darkMode : false
     property string surfaceMode: civicBridge ? civicBridge.surfaceMode : "adaptive_glass"
@@ -9,60 +15,84 @@ QtObject {
     property bool reducedMotion: civicBridge ? civicBridge.reducedMotion : false
     property string cinematicMode: "full" // full | balanced | reduced | off
 
-    // Core CivicSense Brand Tokens + Three Experience Themes
-    readonly property color navy: "#18345B"
-    readonly property color deepBlue: "#234C78"
-    readonly property color blue: "#2B8FD7"
-    readonly property color teal: experienceTheme === "wonderland" ? "#21574E"
-                                : experienceTheme === "kids_play" ? "#026AA2"
-                                : "#0D8C80"
-    readonly property color sky: "#38BDF8"
-    readonly property color yellow: "#FFCF43"
-    readonly property color coral: "#FF7C64"
-    readonly property color danger: "#D93832"
-    readonly property color warning: "#D97706"
-    readonly property color success: "#0D8050"
+    readonly property var _pal: surfaceMode === "high_contrast"
+        ? ThemeRoot.highContrast.palette(darkMode)
+        : experienceTheme === "kids_play"
+            ? ThemeRoot.kids.palette(darkMode)
+            : experienceTheme === "wonderland"
+                ? ThemeRoot.wonderland.palette(darkMode)
+                : ThemeRoot.everyday.palette(darkMode)
 
-    // Ember Signature Tokens
-    readonly property color emberChar: "#2A160B"
-    readonly property color emberGlow: "#C95B14"
-    readonly property color emberHot: "#FF9F2E"
-    readonly property color emberTip: "#FFE38A"
+    // MynU Ceramic Brand Anchors
+    readonly property color navy: "#27231F"      // Espresso Ink (replaces cold navy)
+    readonly property color deepBlue: "#6B432E"  // Roasted Cocoa
+    readonly property color blue: "#6B432E"      // Cocoa interactive
+    readonly property color sky: "#E6C9B8"       // Warm Blush
+    readonly property color yellow: "#D49B54"    // Golden Honey
+    readonly property color coral: "#D77C6A"     // Terracotta
+    readonly property color danger: _pal.error
+    readonly property color warning: _pal.warning
+    readonly property color success: _pal.success
+    readonly property color info: _pal.information
 
-    readonly property color background: surfaceMode === "high_contrast"
-        ? (darkMode ? "#000000" : "#FFFFFF")
-        : darkMode
-            ? (experienceTheme === "wonderland" ? "#0E1716" : experienceTheme === "kids_play" ? "#0A172B" : "#07101C")
-            : (experienceTheme === "wonderland" ? "#F6F2E9" : experienceTheme === "kids_play" ? "#EEF8FF" : "#F5F4F0")
+    // Ember / Page-Burn Signature Tokens (harmonized with Cocoa & Honey)
+    readonly property color emberChar: "#27231F"
+    readonly property color emberGlow: "#B4632A"
+    readonly property color emberHot: "#D49B54"
+    readonly property color emberTip: "#F6DFB0"
 
-    readonly property color surface: surfaceMode === "high_contrast"
-        ? (darkMode ? "#0A0A0A" : "#FFFFFF")
-        : darkMode
-            ? (experienceTheme === "wonderland" ? "#172524" : experienceTheme === "kids_play" ? "#132847" : "#0E1B2F")
-            : "#FFFDF9"
+    // Resolved Semantic Surface & Content Tokens
+    readonly property color background: _pal.backgroundPrimary
+    readonly property color backgroundSecondary: _pal.backgroundSecondary
+    readonly property color surface: _pal.surfacePrimary
+    readonly property color surfaceSecondary: _pal.surfaceSecondary
+    readonly property color surfaceElevated: _pal.surfaceElevated
+    readonly property color glassSurface: surfaceMode === "adaptive_glass" ? _pal.surfaceGlass : _pal.surfacePrimary
+    readonly property color primary: _pal.primary
+    readonly property color primaryPressed: _pal.primaryPressed
+    readonly property color primaryFg: _pal.primaryFg
+    readonly property color teal: _pal.accent
+    readonly property color accent: _pal.accent
+    readonly property color accentFg: _pal.accentFg
+    readonly property color accentSecondary: _pal.accentSecondary
+    readonly property color focusRing: _pal.focus
 
-    readonly property color glassSurface: surfaceMode === "adaptive_glass"
-        ? (darkMode ? Qt.rgba(0.055, 0.106, 0.184, 0.86) : Qt.rgba(1, 0.992, 0.976, 0.90))
-        : surface
+    readonly property color heroTop: _pal.heroTop
+    readonly property color heroMid: _pal.heroMid
+    readonly property color heroBottom: _pal.heroBottom
 
-    readonly property color accentSoft: experienceTheme === "kids_play"
-        ? Qt.rgba(1.0, 0.81, 0.26, 0.28)
-        : experienceTheme === "wonderland"
-            ? Qt.rgba(0.42, 0.34, 0.59, 0.14)
-            : Qt.rgba(0.07, 0.66, 0.60, 0.14)
+    readonly property color accentSoft: surfaceMode === "high_contrast"
+        ? (darkMode ? "#262626" : "#EAEAEA")
+        : experienceTheme === "kids_play"
+            ? Qt.rgba(0.95, 0.73, 0.39, 0.28)
+            : experienceTheme === "wonderland"
+                ? Qt.rgba(0.54, 0.59, 0.49, 0.20)
+                : Qt.rgba(0.83, 0.61, 0.33, 0.18)
 
-    readonly property color border: surfaceMode === "high_contrast"
-        ? (darkMode ? "#FFFFFF" : "#000000")
-        : (darkMode ? Qt.rgba(0.58, 0.72, 0.88, 0.24) : Qt.rgba(0.09, 0.20, 0.36, 0.14))
+    readonly property color border: _pal.border
+    readonly property color borderStrong: _pal.borderStrong
+    readonly property color textPrimary: _pal.textPrimary
+    readonly property color textSecondary: _pal.textSecondary
+    readonly property color textMuted: _pal.textMuted
 
-    readonly property color textPrimary: darkMode ? "#F3F7FC" : (experienceTheme === "wonderland" ? "#1C3530" : "#132846")
-    readonly property color textSecondary: darkMode ? "#B6C7DC" : (experienceTheme === "wonderland" ? "#4B605C" : "#4A5B73")
-
-    readonly property int radiusCard: experienceTheme === "kids_play" ? 24
-                                    : experienceTheme === "wonderland" ? 22
+    // Shape, Spacing & Touch Geometry
+    readonly property int radiusCard: experienceTheme === "kids_play" ? 22
+                                    : experienceTheme === "wonderland" ? 20
                                     : 16
     readonly property int radiusControl: experienceTheme === "kids_play" ? 16 : 12
-    readonly property int minTouchHeight: experienceTheme === "everyday_life" ? 48 : 52
-    readonly property int primaryTouchHeight: 56
-    readonly property int animMs: (reducedMotion || cinematicMode === "off") ? 0 : (cinematicMode === "reduced" ? 140 : 220)
+    readonly property int radiusPill: 999
+    readonly property int cardBorderWidth: surfaceMode === "high_contrast" ? 2 : 1
+    readonly property int cardBottomWidth: surfaceMode === "high_contrast" ? 2 : (experienceTheme === "kids_play" ? 3 : 1)
+    readonly property int spacingSm: 8
+    readonly property int spacingMd: experienceTheme === "wonderland" ? 16 : 12
+    readonly property int spacingLg: experienceTheme === "wonderland" ? 20 : 16
+    readonly property int minTouchHeight: experienceTheme === "wonderland" ? 56
+                                        : experienceTheme === "kids_play" ? 54
+                                        : 48
+    readonly property int primaryTouchHeight: Math.max(54, minTouchHeight)
+    readonly property int animMs: (reducedMotion || cinematicMode === "off") ? 0
+                                : cinematicMode === "reduced" ? 140
+                                : experienceTheme === "kids_play" ? 240
+                                : experienceTheme === "wonderland" ? 260
+                                : 160
 }

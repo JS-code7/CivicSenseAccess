@@ -98,6 +98,7 @@ def test_modular_web_assets_and_release_endpoint(isolated_auth_db: DatabaseManag
     for asset in (
         "/static/css/tokens.css",
         "/static/css/layout.css",
+        "/static/css/civicsense.css",
         "/static/css/landing.css",
         "/static/css/motion.css",
         "/static/js/icons.js",

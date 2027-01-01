@@ -26,7 +26,7 @@
       tagline: "तकनीक को लोगों के अनुसार ढलना चाहिए — लोगों को तकनीक के अनुसार नहीं।",
     },
     gu: {
-      home: "હોમ ડેશબોર્ડ", ask: "AI સહાયક", gov: "સરकारी સેવાઓ",
+      home: "હોમ ડેશબોર્ડ", ask: "AI સહાયક", gov: "સરકારી સેવાઓ",
       health: "આરોગ્ય અને સંભાળ", docs: "દસ્તાવેજો", everyday: "દૈનિક જીવન",
       aac: "AAC સંવાદ", alerts: "સૂચનાઓ અને રિમાઇન્ડર", myspace: "મારી જગ્યા અને એપ",
       access: "સુલભતા સેટિંગ્સ", sources: "EvidenceLock", eeg: "EEG સંશોધન ડેમો",
@@ -38,18 +38,18 @@
   const THEME_META = [
     {
       id: "kids_play", name: "Kids Play & Discover",
-      desc: "Friendly, sunshine-bright, chunky tactile controls and playful warmth.",
-      wf: { bg: "#E0F2FE", bar: "#026AA2", hero: "linear-gradient(120deg,#026AA2,#12A99A)", card: "#FFFFFF", dot: "#FFCF43" },
+      desc: "Warm honey & apricot studio with #6B432E cocoa rail, #C46B48 terracotta & tactile rims.",
+      wf: { bg: "#FBF3E8", bar: "#6B432E", hero: "linear-gradient(120deg,#6B432E,#D49B54)", card: "#FFFCF7", dot: "#F2BA63" },
     },
     {
       id: "everyday_life", name: "Everyday Life",
-      desc: "Refined editorial productivity with crisp typography and navy/teal precision.",
-      wf: { bg: "#F5F4F0", bar: "#11243E", hero: "linear-gradient(120deg,#18345B,#0D8C80)", card: "#FFFDF9", dot: "#2B8FD7" },
+      desc: "Authentic MynU ceramic palette: #F6F0E8 cream, #27231F ink rail & #D49B54 honey active pill.",
+      wf: { bg: "#F6F0E8", bar: "#27231F", hero: "linear-gradient(120deg,#27231F,#6B432E)", card: "#FFFCF7", dot: "#D49B54" },
     },
     {
       id: "wonderland", name: "Wonderland Experience",
-      desc: "Calm, botanical sanctuary with generous whitespace and gentle depth.",
-      wf: { bg: "#F6F2E9", bar: "#1F4740", hero: "linear-gradient(120deg,#21574E,#6A5796)", card: "#FFFEFA", dot: "#7DB3A4" },
+      desc: "Sage & linen sanctuary with #FBF8F1 warm ivory, #3B4636 sage rail & #E6C9B8 blush highlights.",
+      wf: { bg: "#FBF8F1", bar: "#3B4636", hero: "linear-gradient(120deg,#3B4636,#89967C)", card: "#FFFCF7", dot: "#E6C9B8" },
     },
   ];
 
@@ -87,13 +87,15 @@
     profile: {}, summary: null,
     journeys: [], journeyFilter: "", govServices: [], govSearch: "",
     documents: [], docSearch: "", docCat: "", docReadiness: null, docMeta: {},
-    reminders: [], notifications: [], unread: 0, showArchived: false,
+    reminders: [], notifications: [], unread: 0, showArchived: false, notifCat: "all",
     sessions: [], activeSessionId: null, messages: [], lastAi: null, draftTranscript: "",
     sources: [], srcSearch: "",
     healthTab: "medications", healthItems: [], allergyResult: null,
     everydayTab: "bills", everydayItems: [],
     aacPhrases: [], consents: [], devices: [],
     scrollPositions: {},
+    recentRoutes: [],
+    syncError: "",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -110,6 +112,7 @@
   }
 
   function openModal(title, html, onMount) {
+    window._csLastFocus = document.activeElement;
     $("modalTitle").textContent = title;
     $("modalBody").innerHTML = html;
     $("modalBackdrop").classList.add("open");
@@ -117,7 +120,33 @@
     const first = $("modalBody").querySelector("button, input, select, textarea, a");
     if (first) first.focus();
   }
-  function closeModal() { $("modalBackdrop").classList.remove("open"); }
+  function closeModal() {
+    $("modalBackdrop").classList.remove("open");
+    if (window._csLastFocus && typeof window._csLastFocus.focus === "function") {
+      try { window._csLastFocus.focus(); } catch {}
+    }
+    window._csLastFocus = null;
+  }
+
+  function openInspector(eyebrow, title, bodyHtml, onMount) {
+    if (!$("inspectorBackdrop")) return;
+    window._csInspectorFocus = document.activeElement;
+    $("inspectorEyebrow").textContent = eyebrow || "Detail Inspector";
+    $("inspectorTitle").textContent = title || "Details";
+    $("inspectorBody").innerHTML = bodyHtml;
+    $("inspectorBackdrop").classList.add("open");
+    if (typeof onMount === "function") onMount($("inspectorBody"));
+    const closeBtn = $("inspectorCloseBtn");
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeInspector() {
+    if (!$("inspectorBackdrop")) return;
+    $("inspectorBackdrop").classList.remove("open");
+    if (window._csInspectorFocus && typeof window._csInspectorFocus.focus === "function") {
+      try { window._csInspectorFocus.focus(); } catch {}
+    }
+    window._csInspectorFocus = null;
+  }
 
   function applyThemeTokens() {
     const root = document.documentElement;
@@ -251,8 +280,10 @@
       state.androidRelease = rel;
       applyThemeTokens();
       await Promise.all([loadHealth(), loadEveryday()]);
+      state.syncError = "";
     } catch (e) {
-      toast(e.message, "err");
+      state.syncError = e.message || "Unable to reach backend.";
+      toast(state.syncError, "err");
     } finally {
       state.loading = false;
     }
@@ -285,6 +316,9 @@
     $("mobileDrawer").classList.remove("open");
     const useBurn = MAJOR_BURN_ROUTES.has(route) && !opts.instant;
     const swap = () => {
+      if (state.route && state.route !== route) {
+        state.recentRoutes = [state.route, ...state.recentRoutes.filter((r) => r !== state.route && r !== route)].slice(0, 4);
+      }
       state.route = route;
       render();
       window.scrollTo({ top: state.scrollPositions[route] || 0, behavior: "instant" });
@@ -307,24 +341,149 @@
     `, (body) => { body.querySelector("#emClose").onclick = closeModal; });
   }
 
+  function copyTextWithFeedback(text, btn) {
+    if (!navigator.clipboard) return toast("Clipboard unavailable in this browser", "err");
+    navigator.clipboard.writeText(text).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      btn.disabled = true;
+      setTimeout(() => { btn.textContent = prev; btn.disabled = false; }, 1400);
+    }).catch(() => toast("Could not copy text", "err"));
+  }
+
+  function openJourneyWizard(journey) {
+    const steps = (journey.steps && journey.steps.length) ? journey.steps : [
+      { step_index: 0, prompt: "Review requirements", answer_text: "", status: "pending" },
+      { step_index: 1, prompt: "Confirm details", answer_text: "", status: "pending" },
+      { step_index: 2, prompt: "Verify documents & final review", answer_text: "", status: "pending" },
+    ];
+    let cur = Math.min(Math.max(0, steps.findIndex((s) => s.status !== "completed")), steps.length - 1);
+    if (cur < 0) cur = steps.length - 1;
+    const draft = {};
+    steps.forEach((s) => { draft[s.step_index] = s.answer_text || ""; });
+
+    const drawWizard = (body) => {
+      const st = steps[cur];
+      const isLast = cur === steps.length - 1;
+      const pct = Math.round(((cur + 1) / steps.length) * 100);
+      body.innerHTML = `
+        <div class="stack">
+          <div class="wizard-bar">
+            ${steps.map((x, idx) => `<div class="wizard-step-pill ${idx === cur ? "active" : x.status === "completed" ? "done" : ""}">Step ${idx + 1}</div>`).join("")}
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="notice"><strong>Step ${cur + 1} of ${steps.length}:</strong>&nbsp;${esc(st.prompt)}</div>
+          ${isLast ? `<div class="surface-subtle stack-sm"><strong style="font-size:0.86rem;">Review Summary (preserved values)</strong>${steps.slice(0, -1).map((x, i) => `<div class="tiny"><strong>Step ${i + 1}:</strong> ${esc(draft[x.step_index] || "(no note yet)")}</div>`).join("")}</div>` : ""}
+          <div>
+            <label class="field-label" for="wzAns">${isLast ? "Final confirmation note (required to complete)" : "Step notes / confirmation"}</label>
+            <textarea id="wzAns" placeholder="Enter your note or confirmation…">${esc(draft[st.step_index])}</textarea>
+            <div id="wzErr" class="tiny" style="color:var(--cs-red);margin-top:4px;display:none;">Please enter at least 3 characters before continuing.</div>
+          </div>
+          ${isLast ? `<label class="list-item" style="cursor:pointer;"><input type="checkbox" id="wzConfirm" /> <span>I have reviewed all checklist steps and want to mark this draft journey complete.</span></label>` : ""}
+          <div class="row-between">
+            <button id="wzPrev" class="btn" type="button" ${cur === 0 ? "disabled" : ""}>← Previous</button>
+            <button id="wzNext" class="btn btn-primary" type="button">${isLast ? "Confirm & Complete" : "Save & Next Step →"}</button>
+          </div>
+        </div>
+      `;
+      body.querySelector("#wzAns").oninput = (e) => { draft[st.step_index] = e.target.value; };
+      body.querySelector("#wzPrev").onclick = () => { if (cur > 0) { cur--; drawWizard(body); } };
+      body.querySelector("#wzNext").onclick = async (e) => {
+        const val = body.querySelector("#wzAns").value.trim();
+        const errEl = body.querySelector("#wzErr");
+        if (val.length < 3) { errEl.style.display = "block"; body.querySelector("#wzAns").focus(); return; }
+        if (isLast && !body.querySelector("#wzConfirm").checked) {
+          toast("Please tick the confirmation box before completing.", "err"); return;
+        }
+        errEl.style.display = "none";
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          await API.saveJourneyStep(journey.id, { step_index: st.step_index, answer_text: val, status: "completed" });
+          st.answer_text = val; st.status = "completed";
+          if (isLast) {
+            await API.completeJourney(journey.id);
+            closeModal();
+            toast("Journey completed and saved!", "ok");
+            await loadAllData(); render();
+          } else {
+            cur++;
+            toast(`Step ${cur} saved`, "ok");
+            drawWizard(body);
+          }
+        } catch (err) {
+          toast(err.message, "err");
+          btn.disabled = false;
+        }
+      };
+    };
+    openModal(`Guided Flow — ${journey.title}`, `<div id="wzMount"></div>`, drawWizard);
+  }
+
   function openCommandPalette() {
-    const items = NAV_ITEMS.map((n) => ({ id: n.id, label: t(n.id), icon: n.icon }));
-    openModal("Quick Jump (Ctrl+K)", `
+    const recentItems = (state.recentRoutes || [])
+      .filter((id) => NAV_ITEMS.some((n) => n.id === id))
+      .slice(0, 4)
+      .map((id) => {
+        const nav = NAV_ITEMS.find((n) => n.id === id);
+        return { label: t(nav.id), group: "Recent", icon: nav.icon, run: () => navigate(nav.id) };
+      });
+    const items = [
+      ...recentItems,
+      ...NAV_ITEMS.map((n) => ({ label: t(n.id), group: "Navigate", icon: n.icon, run: () => navigate(n.id) })),
+      { label: "Switch Theme: Everyday Life", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "everyday_life" }) },
+      { label: "Switch Theme: Kids Play & Discover", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "kids_play" }) },
+      { label: "Switch Theme: Wonderland", group: "Theme", icon: "check", run: () => savePref({ experience_theme: "wonderland" }) },
+      { label: "Toggle Light / Dark Mode", group: "Display", icon: "moon", run: () => savePref({ appearance: state.prefs.appearance === "dark" ? "light" : "dark" }) },
+      { label: "Language: English (EN)", group: "Language", icon: "ask", run: () => savePref({ language: "en" }) },
+      { label: "Language: हिन्दी (HI)", group: "Language", icon: "ask", run: () => savePref({ language: "hi" }) },
+      { label: "Language: ગુજરાતી (GU)", group: "Language", icon: "ask", run: () => savePref({ language: "gu" }) },
+      { label: "Preview Page-Burn Effect", group: "Motion", icon: "activity", run: () => { if (M) M.runPageBurn(() => {}); } },
+      { label: "Open Emergency Plan (112)", group: "Safety", icon: "emergency", run: () => openEmergencyModal() },
+    ];
+    openModal("Quick Jump & Actions (Ctrl+K)", `
       <div class="stack">
-        <input id="cmdFilter" class="input" placeholder="Search screens, themes, or actions…" autofocus />
-        <div id="cmdList" class="stack-sm" style="max-height:320px;overflow-y:auto;"></div>
+        <input id="cmdFilter" class="input" role="combobox" aria-expanded="true" aria-controls="cmdList" aria-autocomplete="list" placeholder="Search screens, themes, language, or actions…" autofocus />
+        <div id="cmdList" role="listbox" class="stack-sm" style="max-height:340px;overflow-y:auto;"></div>
+        <div class="tiny" style="text-align:right;">↑↓ navigate · Enter select · Esc close</div>
       </div>
     `, (body) => {
-      const draw = (q = "") => {
-        const ql = q.toLowerCase();
-        const matches = items.filter((it) => !ql || it.label.toLowerCase().includes(ql) || it.id.includes(ql));
-        body.querySelector("#cmdList").innerHTML = matches.length
-          ? matches.map((it) => `<button type="button" class="list-item" style="width:100%;cursor:pointer;justify-content:flex-start;align-items:center;" data-cmd-go="${it.id}">${I[it.icon]("icon-svg")}<strong>${esc(it.label)}</strong></button>`).join("")
-          : `<div class="empty-state">No matching destinations.</div>`;
-        body.querySelectorAll("[data-cmd-go]").forEach((b) => (b.onclick = () => { closeModal(); navigate(b.dataset.cmdGo); }));
+      const input = body.querySelector("#cmdFilter");
+      const listEl = body.querySelector("#cmdList");
+      let activeIdx = 0;
+      let matches = items;
+
+      const renderList = () => {
+        if (!matches.length) {
+          listEl.innerHTML = `<div class="empty-state">No matching commands found.</div>`;
+          return;
+        }
+        if (activeIdx >= matches.length) activeIdx = 0;
+        if (activeIdx < 0) activeIdx = matches.length - 1;
+        listEl.innerHTML = matches.map((it, idx) =>
+          `<button type="button" role="option" aria-selected="${idx === activeIdx}" class="list-item ${idx === activeIdx ? "cmd-selected" : ""}" style="width:100%;cursor:pointer;justify-content:space-between;align-items:center;" data-cmd-idx="${idx}"><span class="row">${I[it.icon]("icon-svg")}<strong>${esc(it.label)}</strong></span><span class="pill">${esc(it.group)}</span></button>`
+        ).join("");
+        listEl.querySelectorAll("[data-cmd-idx]").forEach((b) => {
+          b.onclick = () => { closeModal(); matches[Number(b.dataset.cmdIdx)].run(); };
+        });
+        const sel = listEl.querySelector(".cmd-selected");
+        if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest" });
       };
-      draw("");
-      body.querySelector("#cmdFilter").oninput = (e) => draw(e.target.value);
+
+      const filter = (q) => {
+        const ql = q.toLowerCase().trim();
+        matches = items.filter((it) => !ql || it.label.toLowerCase().includes(ql) || it.group.toLowerCase().includes(ql));
+        activeIdx = 0;
+        renderList();
+      };
+
+      input.oninput = (e) => filter(e.target.value);
+      input.onkeydown = (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); activeIdx++; renderList(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); activeIdx--; renderList(); }
+        else if (e.key === "Enter" && matches[activeIdx]) { e.preventDefault(); closeModal(); matches[activeIdx].run(); }
+      };
+      filter("");
     });
   }
 
@@ -414,11 +573,11 @@
         </div>
       </section>
 
-      <section class="grid-4 reveal reveal-d2" aria-label="Live summary metrics">
-        <div class="surface tilt-card stack-sm"><span class="tiny">Active Journeys</span><span class="kpi-num" data-count-to="${s.journeys.pending}">${s.journeys.pending}</span><span class="muted">${s.journeys.completed} completed</span></div>
-        <div class="surface tilt-card stack-sm"><span class="tiny">Document Readiness</span><span class="kpi-num" data-count-to="${s.documents.readiness_percent}" data-suffix="%">${s.documents.readiness_percent}%</span><span class="muted">${s.documents.added}/${s.documents.required} required added</span></div>
-        <div class="surface tilt-card stack-sm"><span class="tiny">Pending Reminders</span><span class="kpi-num" data-count-to="${s.reminders.pending}">${s.reminders.pending}</span><span class="muted">${s.reminders.completed} completed</span></div>
-        <div class="surface tilt-card stack-sm"><span class="tiny">Unread Alerts</span><span class="kpi-num" data-count-to="${s.notifications.unread}">${s.notifications.unread}</span><span class="muted">In-app CivicPulse</span></div>
+      <section class="kpi-strip reveal reveal-d2" aria-label="Live summary metrics">
+        <button type="button" class="kpi-cell" data-go="gov"><span class="kpi-label"><span>Active Journeys</span><span class="data-id">01</span></span><span class="kpi-num" data-count-to="${s.journeys.pending}">${s.journeys.pending}</span><span class="tiny">${s.journeys.completed} completed</span></button>
+        <button type="button" class="kpi-cell" data-go="docs"><span class="kpi-label"><span>Doc Readiness</span><span class="data-id">02</span></span><span class="kpi-num" data-count-to="${s.documents.readiness_percent}" data-suffix="%">${s.documents.readiness_percent}%</span><div class="bar-track" style="margin-top:2px;"><div class="bar-fill" style="width:${s.documents.readiness_percent}%;"></div></div></button>
+        <button type="button" class="kpi-cell" data-go="alerts"><span class="kpi-label"><span>Pending Reminders</span><span class="data-id">03</span></span><span class="kpi-num" data-count-to="${s.reminders.pending}">${s.reminders.pending}</span><span class="tiny">${s.reminders.completed} completed</span></button>
+        <button type="button" class="kpi-cell" data-go="alerts"><span class="kpi-label"><span>Unread Alerts</span><span class="data-id">04</span></span><span class="kpi-num" data-count-to="${s.notifications.unread}">${s.notifications.unread}</span><span class="tiny">In-app CivicPulse</span></button>
       </section>
 
       <section class="bento-asymmetric reveal reveal-d3">
@@ -579,6 +738,7 @@
               ${steps.map((st) => `<div class="timeline-node ${st.status === "completed" ? "done" : ""}"><div class="row-between"><div><strong style="font-size:0.86rem;">${esc(st.prompt)}</strong>${st.answer_text ? `<div class="tiny">${esc(st.answer_text)}</div>` : ""}</div><button class="btn btn-sm" type="button" data-jstep="${esc(j.id)}|${st.step_index}|${esc(st.prompt)}|${esc(st.answer_text)}">${st.status === "completed" ? "Edit" : "Save"}</button></div></div>`).join("")}
             </div>
             <div class="row">
+              <button class="btn btn-sm btn-primary" type="button" data-jwiz="${esc(j.id)}">Open Guided Wizard</button>
               ${j.status === "in_progress" ? `<button class="btn btn-sm" type="button" data-jact="pause|${esc(j.id)}">Pause</button>` : ""}
               ${j.status === "paused" ? `<button class="btn btn-sm" type="button" data-jact="resume|${esc(j.id)}">Resume</button>` : ""}
               ${j.status !== "completed" && j.status !== "cancelled" ? `<button class="btn btn-sm btn-accent" type="button" data-jact="complete|${esc(j.id)}">Complete</button><button class="btn btn-sm" type="button" data-jact="cancel|${esc(j.id)}">Cancel</button>` : ""}
@@ -642,11 +802,11 @@
             </select>
             <button id="docFilterBtn" class="btn btn-sm" type="button">Filter</button>
           </div>
-          ${state.documents.length ? state.documents.map((d) => {
+          ${state.documents.length ? `<div class="data-table">${state.documents.map((d) => {
             const isExp = d.expiry_date && d.expiry_date < today;
             const cls = d.status === "Added" ? "pill-teal" : d.status === "Expired" || isExp ? "pill-red" : "pill-warn";
-            return `<div class="list-item"><div><strong>${esc(d.title)}</strong><div class="row" style="margin-top:5px;gap:6px;"><span class="pill ${cls}">${esc(d.status)}</span><span class="pill">${esc(d.category)}</span><span class="pill">${d.required ? "Required" : "Optional"}</span>${d.expiry_date ? `<span class="pill ${isExp ? "pill-red" : "pill-blue"}">Exp ${esc(d.expiry_date)}</span>` : ""}</div>${d.notes ? `<div class="tiny" style="margin-top:4px;">${esc(d.notes)}</div>` : ""}</div><div class="row"><button class="btn btn-sm" type="button" data-dedit="${esc(d.id)}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-ddel="${esc(d.id)}">Delete</button></div></div>`;
-          }).join("") : `<div class="empty-state">No documents yet. Add identity, address, or health records to track readiness.</div>`}
+            return `<div class="data-row" data-dinspect="${esc(d.id)}" role="button" tabindex="0"><div class="stack-sm" style="gap:3px;min-width:0;"><div class="row" style="gap:7px;"><span class="data-title">${esc(d.title)}</span><span class="pill ${cls}">${esc(d.status)}</span></div><div class="row data-meta" style="gap:8px;"><span>${esc(d.category)}</span><span>·</span><span>${d.required ? "Required" : "Optional"}</span>${d.expiry_date ? `<span>· Exp ${esc(d.expiry_date)}</span>` : ""}</div></div><div class="row" style="gap:5px;"><button class="btn btn-sm btn-ghost" type="button" data-dedit="${esc(d.id)}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-ddel="${esc(d.id)}">Delete</button></div></div>`;
+          }).join("")}</div>` : `<div class="empty-state">No documents yet. Add identity, address, or health records to track readiness.</div>`}
         </div>
 
         <div class="surface stack" style="align-self:start;">
@@ -698,6 +858,14 @@
   }
 
   function renderAlerts() {
+    const filtered = state.notifications.filter((n) => {
+      if (state.notifCat === "all") return true;
+      if (state.notifCat === "unread") return !n.is_read;
+      return (n.category || "general").toLowerCase() === state.notifCat;
+    });
+    const unreadItems = filtered.filter((n) => !n.is_read);
+    const readItems = filtered.filter((n) => n.is_read);
+    const renderNotifRow = (n) => `<div class="list-item" style="${n.is_read ? "opacity:0.78;" : "box-shadow:inset 4px 0 0 var(--accent);"}"><div><strong>${esc(n.title)}</strong><div class="muted">${esc(n.body)}</div><div class="tiny">${esc(n.category)} • ${esc(n.delivery_state)}</div></div><div class="row">${!n.is_read ? `<button class="btn btn-sm" type="button" data-nread="${esc(n.id)}">Read</button>` : ""}${!n.archived ? `<button class="btn btn-sm" type="button" data-narch="${esc(n.id)}">Archive</button>` : ""}<button class="btn btn-sm btn-danger" type="button" data-ndel="${esc(n.id)}">✕</button></div></div>`;
     return `
       <div class="notice reveal">${I.alerts("icon-svg")}<div><strong>CivicPulse Delivery:</strong> Persistent <strong>in-app notifications</strong> only. OS push notifications are not configured on this deployment.</div></div>
       <div class="bento-asymmetric reveal reveal-d1">
@@ -709,7 +877,11 @@
               <button id="readAllBtn" class="btn btn-sm" type="button">Mark all read</button>
             </div>
           </div>
-          ${state.notifications.length ? state.notifications.map((n) => `<div class="list-item" style="${n.is_read ? "opacity:0.74;" : "border-left:4px solid var(--accent);"}"><div><strong>${esc(n.title)}</strong><div class="muted">${esc(n.body)}</div><div class="tiny">${esc(n.category)} • ${esc(n.delivery_state)}</div></div><div class="row">${!n.is_read ? `<button class="btn btn-sm" type="button" data-nread="${esc(n.id)}">Read</button>` : ""}${!n.archived ? `<button class="btn btn-sm" type="button" data-narch="${esc(n.id)}">Archive</button>` : ""}<button class="btn btn-sm btn-danger" type="button" data-ndel="${esc(n.id)}">✕</button></div></div>`).join("") : `<div class="empty-state">Inbox is empty.</div>`}
+          <div class="tab-bar">${["all", "unread", "reminders", "journeys", "system"].map((c) => `<button type="button" class="btn btn-sm ${state.notifCat === c ? "btn-active" : ""}" data-ncat="${c}" style="text-transform:capitalize;">${c}</button>`).join("")}</div>
+          ${filtered.length ? `
+            ${unreadItems.length ? `<div class="tiny" style="font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">Unread (${unreadItems.length})</div>${unreadItems.map(renderNotifRow).join("")}` : ""}
+            ${readItems.length ? `<div class="tiny" style="font-weight:800;letter-spacing:0.06em;text-transform:uppercase;margin-top:6px;">Read (${readItems.length})</div>${readItems.map(renderNotifRow).join("")}` : ""}
+          ` : `<div class="empty-state">No notifications match this filter.</div>`}
         </section>
 
         <section class="surface stack">
@@ -748,7 +920,10 @@
             <strong>${esc(s.title)}</strong>
             <div class="tiny">${esc(s.issuer)} • v${esc(s.version_date)} • Checked ${esc(s.last_checked)}</div>
             <p class="muted" style="margin:4px 0;">${esc(s.excerpt)}</p>
-            <button class="btn btn-sm" type="button" data-src-rep="${esc(s.source_id)}">Report Issue</button>
+            <div class="row">
+              <button class="btn btn-sm" type="button" data-copy="${esc(s.source_id)}">Copy ID</button>
+              <button class="btn btn-sm" type="button" data-src-rep="${esc(s.source_id)}">Report Issue</button>
+            </div>
           </div>`).join("")}
         </div>
       </section>
@@ -823,7 +998,7 @@
           <div><span class="section-eyebrow">Native Mobile</span><h2 class="section-title">Android Application (Qt 6.12)</h2></div>
           <div class="row"><span class="pill pill-blue">${esc(rel.architecture || "arm64-v8a")}</span><span class="pill pill-warn">${esc(rel.build_type || "Debug (Testing)")}</span><span class="pill">${esc(rel.file_size || "69.12 MB")}</span></div>
           <p class="muted" style="margin:0;">Genuine native C++20 / Qt 6.12 / QML Android APK built with real HTTPS FastAPI authentication and page-burn transitions.</p>
-          <div class="tiny" style="word-break:break-all;"><strong>SHA-256:</strong> <code>${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}</code></div>
+          <div class="tiny" style="word-break:break-all;"><strong>SHA-256:</strong> <code>${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}</code> <button class="btn btn-sm" type="button" style="min-height:28px;padding:2px 8px;margin-left:4px;" data-copy="${esc(rel.sha256 || "7e571bc1e03c738fc119aedc62f082b50e48872db6f194fa7abd689bbc3b5631")}">Copy</button></div>
           <a class="btn btn-accent btn-block magnetic" href="${esc(apkHref)}" target="_blank" rel="noopener">${I.download("icon-sm")}Download Android APK</a>
         </section>
       </div>
@@ -873,7 +1048,8 @@
       myspace: renderMySpace, eeg: renderEeg,
     };
     const main = $("mainContent");
-    main.innerHTML = (views[state.route] || renderHome)();
+    const errBanner = state.syncError ? `<div class="notice notice-err"><div><strong>Sync issue:</strong> ${esc(state.syncError)}</div><button id="retrySyncBtn" class="btn btn-sm" type="button" style="margin-left:auto;">Retry</button></div>` : "";
+    main.innerHTML = errBanner + (views[state.route] || renderHome)();
     bindRouteEvents();
     if (M) {
       M.observeReveals(main);
@@ -884,6 +1060,10 @@
 
   function bindRouteEvents() {
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
+    document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyTextWithFeedback(b.dataset.copy, b)));
+    document.querySelectorAll("[data-ncat]").forEach((b) => (b.onclick = () => { state.notifCat = b.dataset.ncat; render(); }));
+    document.querySelectorAll("[data-jwiz]").forEach((b) => (b.onclick = () => { const j = state.journeys.find((x) => x.id === b.dataset.jwiz); if (j) openJourneyWizard(j); }));
+    if ($("retrySyncBtn")) $("retrySyncBtn").onclick = async () => { await loadAllData(); render(); };
     document.querySelectorAll("[data-action='emergency']").forEach((b) => (b.onclick = openEmergencyModal));
     document.querySelectorAll("[data-rdone]").forEach((b) => (b.onclick = async () => {
       try { await API.completeReminder(b.dataset.rdone); toast("Reminder completed", "ok"); await loadAllData(); render(); } catch (e) { toast(e.message, "err"); }
@@ -965,8 +1145,35 @@
       };
     });
     if ($("addDocBtn")) $("addDocBtn").onclick = () => openDocModal(null);
-    document.querySelectorAll("[data-dedit]").forEach((b) => (b.onclick = () => openDocModal(state.documents.find((d) => d.id === b.dataset.dedit))));
-    document.querySelectorAll("[data-ddel]").forEach((b) => (b.onclick = async () => { try { await API.deleteDocument(b.dataset.ddel); toast("Deleted"); await loadAllData(); render(); } catch (e) { toast(e.message, "err"); } }));
+    document.querySelectorAll("[data-dinspect]").forEach((row) => {
+      const showDoc = (ev) => {
+        if (ev.target.closest("button")) return;
+        const d = state.documents.find((x) => x.id === row.dataset.dinspect);
+        if (!d) return;
+        openInspector("DocSense Metadata", d.title, `
+          <dl class="kv-grid">
+            <dt>Record ID</dt><dd><code class="data-id">${esc(d.id)}</code></dd>
+            <dt>Category</dt><dd>${esc(d.category)}</dd>
+            <dt>Status</dt><dd><span class="pill">${esc(d.status)}</span></dd>
+            <dt>Requirement</dt><dd>${d.required ? "Required" : "Optional"}</dd>
+            <dt>Expiry Date</dt><dd>${esc(d.expiry_date || "None recorded")}</dd>
+            <dt>Notes</dt><dd>${esc(d.notes || "No notes added.")}</dd>
+          </dl>
+          <div class="notice notice-warn">Binary file uploads & OCR require external configured providers.</div>
+          <div class="row">
+            <button id="inspEditDoc" class="btn btn-primary btn-sm" type="button">Edit Metadata</button>
+            <button id="inspCopyId" class="btn btn-sm" type="button">Copy ID</button>
+          </div>
+        `, (body) => {
+          body.querySelector("#inspEditDoc").onclick = () => { closeInspector(); openDocModal(d); };
+          body.querySelector("#inspCopyId").onclick = (e) => copyTextWithFeedback(d.id, e.currentTarget, "Copy ID");
+        });
+      };
+      row.onclick = showDoc;
+      row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showDoc(e); } };
+    });
+    document.querySelectorAll("[data-dedit]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openDocModal(state.documents.find((d) => d.id === b.dataset.dedit)); }));
+    document.querySelectorAll("[data-ddel]").forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); try { await API.deleteDocument(b.dataset.ddel); toast("Deleted"); await loadAllData(); render(); } catch (e2) { toast(e2.message, "err"); } }));
     if ($("docFilterBtn")) $("docFilterBtn").onclick = async () => { state.docSearch = $("docSearchInput").value.trim(); state.docCat = $("docCatFilter").value; const res = await API.listDocuments(state.docSearch, state.docCat); state.documents = res.items || []; state.docReadiness = res.readiness || null; render(); };
 
     // Everyday
@@ -1038,10 +1245,46 @@
   if ($("lnCtaGuest")) $("lnCtaGuest").onclick = enterGuestFromLanding;
   if ($("lnStoryCta")) $("lnStoryCta").onclick = enterGuestFromLanding;
   if ($("lnBurnDemo")) $("lnBurnDemo").onclick = () => { if (M) M.runPageBurn(() => toast("Signature page-burning transition active", "ok")); };
-  if ($("lnDarkToggle")) $("lnDarkToggle").onclick = () => {
+  const toggleAppearance = () => {
     state.prefs.appearance = state.prefs.appearance === "dark" ? "light" : "dark";
     applyThemeTokens();
   };
+  if ($("lnDarkToggle")) $("lnDarkToggle").onclick = toggleAppearance;
+  if ($("lnDarkToggleTop")) $("lnDarkToggleTop").onclick = toggleAppearance;
+  if ($("quickDarkBtn")) $("quickDarkBtn").onclick = () => savePref({ appearance: state.prefs.appearance === "dark" ? "light" : "dark" });
+
+  // Interactive landing checklist pill
+  if ($("lnFloatTask")) {
+    let taskDone = true;
+    $("lnFloatTask").onclick = () => {
+      taskDone = !taskDone;
+      $("lnFloatTaskIcon").textContent = taskDone ? "✓" : "";
+      $("lnFloatTaskIcon").style.background = taskDone ? "var(--cs-success)" : "var(--surface-3)";
+      $("lnFloatTaskTxt").textContent = taskDone ? "Passport metadata ready" : "Mark metadata ready";
+    };
+  }
+
+  // Interactive mini command palette preview on landing page
+  if ($("lnMiniCmdList") && $("lnMiniCmdFilter")) {
+    const DEMO_CMDS = [
+      { label: "Open Government Services (Need2Path)", tag: "Navigate" },
+      { label: "Ask BhashaBridge AI (EN · HI · GU)", tag: "AI" },
+      { label: "Switch Theme → Kids Play & Discover", tag: "Theme" },
+      { label: "Switch Theme → Wonderland Sanctuary", tag: "Theme" },
+      { label: "Toggle Dark / Light Appearance", tag: "Display" },
+      { label: "Open Emergency Plan (tel:112)", tag: "Safety" },
+    ];
+    const renderMini = (q = "") => {
+      const ql = q.toLowerCase().trim();
+      const rows = DEMO_CMDS.filter((c) => !ql || c.label.toLowerCase().includes(ql) || c.tag.toLowerCase().includes(ql));
+      $("lnMiniCmdList").innerHTML = rows.length
+        ? rows.map((c) => `<div class="ln-mini-cmd-row" data-mini-cmd="1"><span>${esc(c.label)}</span><span class="pill">${esc(c.tag)}</span></div>`).join("")
+        : `<div class="ln-mini-cmd-row" style="color:var(--tx-3);">No matching commands.</div>`;
+      $("lnMiniCmdList").querySelectorAll("[data-mini-cmd]").forEach((el) => (el.onclick = enterGuestFromLanding));
+    };
+    renderMini("");
+    $("lnMiniCmdFilter").oninput = (e) => renderMini(e.target.value);
+  }
   document.querySelectorAll("[data-ln-theme]").forEach((btn) => (btn.onclick = () => {
     const next = btn.dataset.lnTheme;
     document.querySelectorAll("[data-ln-theme]").forEach((x) => x.classList.toggle("active", x.dataset.lnTheme === next));
@@ -1068,14 +1311,17 @@
   $("skipSplash").onclick = () => showView("landing");
   $("modalCloseBtn").onclick = closeModal;
   $("modalBackdrop").onclick = (e) => { if (e.target === $("modalBackdrop")) closeModal(); };
+  if ($("inspectorCloseBtn")) $("inspectorCloseBtn").onclick = closeInspector;
+  if ($("inspectorBackdrop")) $("inspectorBackdrop").onclick = (e) => { if (e.target === $("inspectorBackdrop")) closeInspector(); };
   $("menuOpenBtn").onclick = () => $("mobileDrawer").classList.add("open");
   $("menuCloseBtn").onclick = () => $("mobileDrawer").classList.remove("open");
   $("mobileDrawer").onclick = (e) => { if (e.target === $("mobileDrawer")) $("mobileDrawer").classList.remove("open"); };
   $("sidebarCollapseBtn").onclick = () => $("mainApp").classList.toggle("sidebar-collapsed");
   $("cmdOpenBtn").onclick = openCommandPalette;
+  if ($("railCmdBtn")) $("railCmdBtn").onclick = openCommandPalette;
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCommandPalette(); }
-    if (e.key === "Escape") { closeModal(); $("mobileDrawer").classList.remove("open"); }
+    if (e.key === "Escape") { closeModal(); closeInspector(); $("mobileDrawer").classList.remove("open"); }
   });
 
   $("quickLang").onchange = (e) => savePref({ language: e.target.value });
