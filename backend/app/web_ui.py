@@ -34,9 +34,17 @@ LIVE_APP_HTML = r"""<!DOCTYPE html>
     </defs>
   </svg>
 
+  <!-- Real-Time WebGL FBM Fire-Burning Transition Overlay + Canvas2D Particles -->
   <div id="pageBurnLayer" class="page-burn-layer" aria-hidden="true">
-    <div class="page-burn-sheet"></div>
+    <canvas id="pageBurnWebgl" class="page-burn-webgl"></canvas>
     <canvas id="pageBurnEmbers" class="page-burn-embers"></canvas>
+  </div>
+
+  <!-- Ambient Floating MynU Ceramic Elements (GPU transform only, paused when hidden) -->
+  <div class="floating-ambient" aria-hidden="true">
+    <div class="float-orb float-orb-1"></div>
+    <div class="float-orb float-orb-2"></div>
+    <div class="float-orb float-orb-3"></div>
   </div>
 
   <!-- 1. SPLASH PRELOADER (Real startup checks) -->
@@ -534,7 +542,15 @@ LIVE_APP_HTML = r"""<!DOCTYPE html>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <!-- Floating Quick-Action Pill (Ask AI / Jump / Top) -->
+  <div id="csFab" class="cs-fab-pill" role="toolbar" aria-label="Quick actions" style="display:none;">
+    <button type="button" id="fabAskBtn" class="fab-primary" title="Ask BhashaBridge AI">Ask AI</button>
+    <button type="button" id="fabCmdBtn" title="Command Menu (Ctrl+K)">⌘K</button>
+    <button type="button" id="fabTopBtn" title="Scroll to top" aria-label="Scroll to top">↑</button>
+  </div>
+
   <script src="/static/js/icons.js"></script>
+  <script src="/static/js/fire-engine.js"></script>
   <script src="/static/js/motion.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/app.js"></script>

@@ -177,6 +177,8 @@
     const app = $("mainApp");
     app.classList.toggle("visible", name === "app");
     app.style.display = name === "app" ? "" : "none";
+    const fab = $("csFab");
+    if (fab) fab.style.display = name === "app" ? "flex" : "none";
     if (name === "landing" && M) {
       M.observeReveals(lv);
       M.bindInteractiveCards(lv);
@@ -1319,6 +1321,9 @@
   $("sidebarCollapseBtn").onclick = () => $("mainApp").classList.toggle("sidebar-collapsed");
   $("cmdOpenBtn").onclick = openCommandPalette;
   if ($("railCmdBtn")) $("railCmdBtn").onclick = openCommandPalette;
+  if ($("fabAskBtn")) $("fabAskBtn").onclick = () => navigate("ask");
+  if ($("fabCmdBtn")) $("fabCmdBtn").onclick = openCommandPalette;
+  if ($("fabTopBtn")) $("fabTopBtn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCommandPalette(); }
     if (e.key === "Escape") { closeModal(); closeInspector(); $("mobileDrawer").classList.remove("open"); }

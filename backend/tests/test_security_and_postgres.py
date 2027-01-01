@@ -102,6 +102,7 @@ def test_modular_web_assets_and_release_endpoint(isolated_auth_db: DatabaseManag
         "/static/css/landing.css",
         "/static/css/motion.css",
         "/static/js/icons.js",
+        "/static/js/fire-engine.js",
         "/static/js/motion.js",
         "/static/js/api.js",
         "/static/js/app.js",

@@ -1,10 +1,15 @@
 import QtQuick
 
 /*
-  Native Qt Quick cinematic page-burning / paper-dissolve transition.
-  Uses a sweeping diagonal ember edge (char -> molten amber -> golden tip)
-  plus gentle rising ember particles. Always respects reducedMotion / cinematicMode
-  and should be bypassed for Emergency navigation.
+  Native Qt Quick Real-Time Procedural Fire-Burning Page Transition.
+  Multi-layer Canvas simulation (no extra shader/particle modules required):
+    1. Outgoing MynU ceramic paper surface with real destination-out cutout
+    2. Irregular multi-harmonic turbulent flame perimeter
+    3. Charred brown-black carbonized crust (#1F120B)
+    4. Crimson -> fiery orange -> molten amber -> white-hot flame core
+    5. Rising glowing ember sparks & soft drifting smoke puffs
+  Respects reducedMotion / cinematicMode (full | balanced | reduced | off).
+  Always bypassed on Emergency (tel:112) navigation.
 */
 Item {
     id: root
@@ -13,6 +18,7 @@ Item {
     z: 950
 
     property real progress: 0.0
+    property real timeSec: 0.0
     property string mode: CivicTheme.cinematicMode // full | balanced | reduced | off
     signal midpointReached()
 
@@ -22,8 +28,13 @@ Item {
             return
         }
         root.progress = 0.0
+        root.timeSec = 0.0
         root.visible = true
         burnSeq.restart()
+    }
+
+    onProgressChanged: {
+        if (visible) fireCanvas.requestPaint()
     }
 
     SequentialAnimation {
@@ -34,53 +45,123 @@ Item {
                 property: "progress"
                 from: 0.0
                 to: 1.0
-                duration: root.mode === "full" ? 600 : 440
+                duration: root.mode === "full" ? 1020 : 620
                 easing.type: Easing.InOutCubic
             }
+            NumberAnimation {
+                target: root
+                property: "timeSec"
+                from: 0.0
+                to: 6.0
+                duration: root.mode === "full" ? 1020 : 620
+            }
             SequentialAnimation {
-                PauseAnimation { duration: 150 }
+                PauseAnimation { duration: 220 }
                 ScriptAction { script: root.midpointReached() }
             }
         }
         PropertyAction { target: root; property: "visible"; value: false }
     }
 
-    // Sweeping charred parchment + golden ember edge
-    Rectangle {
-        id: sweepSheet
-        width: parent.width * 1.9
-        height: parent.height * 1.9
-        rotation: -18
-        x: (parent.width * 1.15) - (root.progress * parent.width * 2.55)
-        y: -parent.height * 0.45
-        opacity: root.progress < 0.85 ? 0.94 : Math.max(0, (1.0 - root.progress) / 0.15)
+    Canvas {
+        id: fireCanvas
+        anchors.fill: parent
+        renderTarget: Canvas.FramebufferObject
 
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.00; color: "transparent" }
-            GradientStop { position: 0.34; color: Qt.rgba(1.0, 0.89, 0.54, 0.95) }  // incandescent tip
-            GradientStop { position: 0.40; color: Qt.rgba(1.0, 0.62, 0.18, 0.96) }  // golden ember
-            GradientStop { position: 0.47; color: Qt.rgba(0.79, 0.36, 0.08, 0.95) } // molten amber
-            GradientStop { position: 0.54; color: Qt.rgba(0.16, 0.09, 0.04, 0.92) } // charred umber
-            GradientStop { position: 0.64; color: CivicTheme.background }
-            GradientStop { position: 1.00; color: CivicTheme.background }
-        }
-    }
+        onPaint: {
+            var ctx = getContext("2d")
+            var w = width
+            var h = height
+            var p = root.progress
+            var t = root.timeSec
+            ctx.clearRect(0, 0, w, h)
+            if (p >= 0.99) return
 
-    // Controlled glowing ember particles (Full mode only)
-    Repeater {
-        model: root.mode === "full" ? 18 : 0
-        delegate: Rectangle {
-            readonly property real seedY: ((index * 67) % 100) / 100.0
-            readonly property real jitter: ((index * 31) % 40) - 20
-            readonly property real sz: 3 + (index % 4) * 1.8
-            width: sz
-            height: sz
-            radius: sz / 2
-            x: (root.width * (1.02 - root.progress * 1.18)) + jitter
-            y: (root.height * seedY) - (root.progress * (40 + (index % 5) * 18))
-            color: index % 2 === 0 ? "#FFE38A" : "#FF9F2E"
-            opacity: root.visible ? Math.sin(root.progress * Math.PI) * 0.92 : 0.0
+            var endFade = p > 0.86 ? Math.max(0, (1.0 - p) / 0.14) : 1.0
+            var frontX = w * (1.14 - p * 1.40)
+
+            // Build irregular burning perimeter polygon (left unburnt sheet)
+            function traceEdge(ctxObj, offsetX) {
+                ctxObj.beginPath()
+                ctxObj.moveTo(0, 0)
+                var step = Math.max(12, Math.floor(h / 36))
+                for (var y = 0; y <= h + step; y += step) {
+                    var n = Math.sin(y * 0.022 + t * 2.1) * 20
+                          + Math.sin(y * 0.064 - t * 3.7) * 11
+                          + Math.cos(y * 0.115 + t * 5.2) * 5
+                    var diag = (y / Math.max(h, 1) - 0.5) * w * 0.22
+                    ctxObj.lineTo(frontX + diag + n + offsetX, y)
+                }
+                ctxObj.lineTo(0, h)
+                ctxObj.closePath()
+            }
+
+            // 1. Outgoing MynU ceramic paper sheet (dark espresso in dark mode)
+            ctx.save()
+            ctx.globalAlpha = endFade
+            traceEdge(ctx, 0)
+            ctx.fillStyle = CivicTheme.darkMode ? "#1B1714" : "#F6F0E8"
+            ctx.fill()
+
+            // 2. Heat-scorch darkening border
+            ctx.lineWidth = 34
+            ctx.strokeStyle = "rgba(42, 22, 12, 0.38)"
+            ctx.stroke()
+
+            // 3. Carbonized charred crust
+            ctx.lineWidth = 18
+            ctx.strokeStyle = "rgba(28, 15, 9, 0.94)"
+            ctx.stroke()
+
+            // 4. Outer deep crimson-red flame glow
+            traceEdge(ctx, -4)
+            ctx.lineWidth = 16
+            ctx.strokeStyle = "rgba(182, 46, 12, 0.85)"
+            ctx.stroke()
+
+            // 5. Molten orange-amber flame tongues
+            traceEdge(ctx, -2)
+            ctx.lineWidth = 9
+            ctx.strokeStyle = "rgba(245, 118, 22, 0.94)"
+            ctx.stroke()
+
+            // 6. White-gold incandescent core
+            traceEdge(ctx, 0)
+            ctx.lineWidth = 3.5
+            ctx.strokeStyle = "rgba(255, 242, 178, 0.98)"
+            ctx.stroke()
+            ctx.restore()
+
+            if (root.mode !== "full") return
+
+            // 7. Rising soft smoke puffs above burn boundary
+            for (var s = 0; s < 8; s++) {
+                var sy = ((s * 97 + t * 24) % h)
+                var sx = frontX + ((sy / Math.max(h, 1) - 0.5) * w * 0.22) + Math.sin(s * 2.1 + t) * 26 - 14
+                var sr = 18 + (s % 4) * 9
+                var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr)
+                sg.addColorStop(0, "rgba(42, 33, 28, " + (0.24 * endFade) + ")")
+                sg.addColorStop(1, "rgba(42, 33, 28, 0)")
+                ctx.fillStyle = sg
+                ctx.beginPath()
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2)
+                ctx.fill()
+            }
+
+            // 8. Dynamic glowing ember sparks rising along the moving flame front
+            for (var i = 0; i < 28; i++) {
+                var seedY = ((i * 73) % 100) / 100.0
+                var ey = h * seedY - (p * (55 + (i % 6) * 22))
+                var ex = frontX + ((seedY - 0.5) * w * 0.22) + Math.sin(i * 4.3 + t * 3.1) * 34
+                var er = 2.0 + (i % 4) * 1.4
+                var alpha = Math.sin(p * Math.PI) * (0.55 + (i % 3) * 0.16)
+                ctx.fillStyle = i % 3 === 0
+                    ? "rgba(255, 246, 195, " + alpha + ")"
+                    : "rgba(255, 148, 34, " + alpha + ")"
+                ctx.beginPath()
+                ctx.arc(ex, ey, er, 0, Math.PI * 2)
+                ctx.fill()
+            }
         }
     }
 }

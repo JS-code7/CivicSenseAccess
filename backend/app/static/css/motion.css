@@ -1,42 +1,53 @@
 /* ==========================================================================
-   CivicSense Access — Cinematic Motion & Signature Page-Burning Transition
-   Respects Cinematic Motion preference: full | balanced | reduced | off
-   and OS prefers-reduced-motion: reduce.
+   CivicSense Access — MynU Ceramic Motion, Floating UI & Fire-Burn Styles
+   Supports: full | balanced | reduced | off & OS prefers-reduced-motion.
    ========================================================================== */
 
-/* Signature Page-Burning / Paper-Dissolve Transition Layer */
+/* Real-Time WebGL + Canvas2D Fire-Burning Transition Overlay */
 .page-burn-layer {
   position: fixed; inset: 0; z-index: var(--z-burn);
   pointer-events: none; display: none; overflow: hidden;
 }
 .page-burn-layer.active { display: block; }
-.page-burn-sheet {
-  position: absolute; inset: 0;
-  /* Warm parchment-charred dissolve curtain moving diagonally across viewport */
-  background:
-    linear-gradient(122deg,
-      transparent 0%,
-      transparent 38%,
-      rgba(255, 227, 138, 0.92) 41.5%,
-      rgba(255, 159, 46, 0.96) 43.2%,
-      rgba(201, 91, 20, 0.96) 45.2%,
-      rgba(42, 22, 11, 0.94) 48%,
-      var(--bg-canvas) 54%,
-      var(--bg-canvas) 100%
-    );
-  background-size: 260% 260%;
-  filter: url(#csBurnTurbulence);
-  will-change: background-position, opacity;
-}
-.page-burn-layer.mode-balanced .page-burn-sheet {
-  filter: none;
-}
-.page-burn-layer.active .page-burn-sheet {
-  animation: burnSweep var(--dur-burn) var(--ease-ember) forwards;
-}
+.page-burn-webgl,
 .page-burn-embers {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
 }
+
+/* Ambient Floating Ceramic Shapes (Low-opacity MynU Blush / Honey / Sage) */
+.floating-ambient {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.float-orb {
+  position: absolute; border-radius: 50%; filter: blur(42px); opacity: 0.34;
+  transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0);
+  transition: transform 650ms var(--ease-out);
+  animation: orbDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.float-orb-1 { width: 320px; height: 320px; top: -70px; left: -60px; background: var(--blush); }
+.float-orb-2 { width: 290px; height: 290px; bottom: 8%; right: -70px; background: var(--honey); opacity: 0.20; animation-duration: 22s; animation-direction: alternate-reverse; }
+.float-orb-3 { width: 240px; height: 240px; top: 44%; left: 32%; background: var(--sage); opacity: 0.16; animation-duration: 26s; }
+html[data-appearance="dark"] .float-orb { opacity: 0.14; }
+html[data-surface="high_contrast"] .floating-ambient { display: none; }
+
+/* Floating Quick-Action Pill (Ask / Jump / Top — Safe Area Aware) */
+.cs-fab-pill {
+  position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px; border-radius: 999px;
+  background: var(--surface-glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--bd-2); box-shadow: var(--shadow-md);
+}
+@media (min-width: 1024px) { .cs-fab-pill { bottom: 18px; } }
+.app-shell .main-content { padding-bottom: 84px; }
+.cs-fab-pill button {
+  height: 34px; padding: 0 12px; border-radius: 999px; border: none;
+  background: transparent; color: var(--tx-1); font: inherit; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast);
+}
+.cs-fab-pill button:hover { background: var(--accent-soft); }
+.cs-fab-pill button.fab-primary { background: var(--primary); color: var(--primary-fg); }
 
 /* View Entrance Settling */
 .page-enter { animation: pageSettle 420ms var(--ease-out) both; }
@@ -54,26 +65,21 @@
 .reveal-d2 { transition-delay: 90ms; }
 .reveal-d3 { transition-delay: 135ms; }
 
-/* Parallax Hero Art */
-.parallax-layer {
-  transform: translate3d(0, var(--parallax-y, 0px), 0);
-  will-change: transform;
-}
-
-/* Gentle Ambient Float on Decorative Elements */
+/* Parallax Hero Layer */
+.parallax-layer { transform: translate3d(0, var(--parallax-y, 0px), 0); will-change: transform; }
 .float-slow { animation: floatGentle 6.5s ease-in-out infinite; }
 
-/* Subtle Pointer Light Sweep & 3D Tilt (Desktop hover only) */
+/* Desktop Pointer 3D Tilt & Honey Light Sweep */
 @media (hover: hover) and (pointer: fine) {
   .tilt-card {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: transform 240ms var(--ease-out), box-shadow 260ms var(--ease-out), border-color 200ms;
+    transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out), border-color 180ms;
     will-change: transform;
   }
   .tilt-card::after {
     content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent 55%);
-    transition: opacity 260ms var(--ease-out);
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(212, 155, 84, 0.16), transparent 58%);
+    transition: opacity 240ms var(--ease-out);
   }
   .tilt-card:hover::after { opacity: 1; }
   .tilt-card:hover { box-shadow: var(--shadow-md); }
@@ -90,51 +96,25 @@
 }
 
 /* Keyframes */
-@keyframes burnSweep {
-  0%   { background-position: 100% 50%; opacity: 0.96; }
-  22%  { opacity: 1; }
-  82%  { opacity: 0.94; }
-  100% { background-position: 0% 50%; opacity: 0; }
-}
-@keyframes pageSettle {
-  0%   { opacity: 0; transform: translateY(12px) scale(0.992); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes modalRise {
-  from { opacity: 0; transform: translateY(14px) scale(0.975); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes auroraDrift {
-  0%   { transform: translate3d(-4%, -2%, 0) scale(1); }
-  50%  { transform: translate3d(3%, 2%, 0) scale(1.06); }
-  100% { transform: translate3d(-2%, 4%, 0) scale(1.02); }
-}
-@keyframes floatGentle {
-  0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-6px); }
-}
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-@keyframes waveSlide {
-  from { stroke-dashoffset: 0; }
-  to   { stroke-dashoffset: -450; }
-}
+@keyframes pageSettle { 0% { opacity: 0; transform: translateY(10px) scale(0.992); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalRise { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes auroraDrift { 0% { transform: translate3d(-4%, -2%, 0) scale(1); } 100% { transform: translate3d(3%, 4%, 0) scale(1.06); } }
+@keyframes orbDrift { 0% { transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0) scale(1); } 100% { transform: translate3d(calc(var(--fx, 0px) + 18px), calc(var(--fy, 0px) - 22px), 0) scale(1.08); } }
+@keyframes floatGentle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes waveSlide { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -450; } }
 
-/* Cinematic Motion & Reduced Motion Enforcement */
+/* Pause / Reduced Motion / Off Enforcement */
+html.cs-paused .float-orb,
+html.cs-paused .float-slow,
+html.cs-paused .splash-aurora { animation-play-state: paused !important; }
 html[data-motion="reduced"] .reveal,
 html[data-motion="off"] .reveal,
 html[data-reduced-motion="true"] .reveal { opacity: 1; transform: none; transition: none; }
-html[data-motion="reduced"] .float-slow,
-html[data-motion="off"] .float-slow,
-html[data-reduced-motion="true"] .float-slow,
-html[data-motion="off"] .splash-aurora,
-html[data-reduced-motion="true"] .splash-aurora { animation: none !important; }
+html[data-motion="reduced"] .floating-ambient,
+html[data-motion="off"] .floating-ambient,
+html[data-reduced-motion="true"] .floating-ambient { display: none; }
 html[data-motion="off"] *,
 html[data-motion="off"] *::before,
 html[data-motion="off"] *::after,
@@ -146,6 +126,6 @@ html[data-reduced-motion="true"] *::after {
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
+  .floating-ambient, .page-burn-layer { display: none !important; }
   .float-slow, .splash-aurora, .eeg-scope svg path { animation: none !important; }
-  .page-burn-layer { display: none !important; }
 }
