@@ -1,329 +1,288 @@
 /* ==========================================================================
-   CivicSense Access — Editorial Design Token System v7.0
-   Three distinct visual identities:
-     - everyday_life (Modern editorial productivity — default)
-     - kids_play     (Friendly story-led discovery)
-     - wonderland    (Calm botanical sanctuary)
-   Supports light, dark, system, solid, adaptive_glass, high_contrast,
-   reduced_transparency, reduced_motion, density, font_scale, cinematic_motion.
+   CivicSense Access — MynU-Inspired Ceramic Design Token System
+   Exact extracted source palette (mynu-b4-main/app/globals.css):
+     --cream: #F6F0E8   --cocoa: #6B432E   --honey: #D49B54
+     --sage:  #89967C   --blush: #E6C9B8   --terracotta: #D77C6A
+     --ink:   #27231F   --soft-white: #FFFCF7
+   Zero external CDNs. Self-hosted SVG ceramic grain textures.
    ========================================================================== */
 
 :root {
-  /* Core Brand Anchors */
-  --cs-navy: #18345B;
-  --cs-navy-deep: #0F2340;
-  --cs-deep: #234C78;
-  --cs-blue: #2B8FD7;
-  --cs-teal: #12A99A;
-  --cs-teal-deep: #0C7E73;
-  --cs-yellow: #FFCF43;
-  --cs-amber: #F59E0B;
-  --cs-coral: #FF7C64;
-  --cs-red: #D93832;
-  --cs-cream: #FFF8EE;
-  --cs-paper: #FFFDF9;
-  --cs-slate: #64748B;
-  --cs-success: #0D8050;
-  --cs-warning: #B45309;
+  /* Authentic MynU Core Palette */
+  --cream: #F6F0E8;
+  --cocoa: #6B432E;
+  --cocoa-deep: #523222;
+  --honey: #D49B54;
+  --honey-bright: #E5B16C;
+  --sage: #89967C;
+  --sage-deep: #4E5447;
+  --blush: #E6C9B8;
+  --terracotta: #D77C6A;
+  --terracotta-deep: #7C4438;
+  --ink: #27231F;
+  --soft-white: #FFFCF7;
 
-  /* Ember / Page-Burn Signature Tokens */
-  --ember-char: #2A160B;
-  --ember-glow: #C95B14;
-  --ember-hot: #FF9F2E;
-  --ember-tip: #FFE38A;
+  /* AA-Darkened Status Inks (MynU pattern) */
+  --sage-ink: #474D3F;
+  --honey-ink: #6D4E26;
+  --terracotta-ink: #7A3F34;
 
-  /* Fluid Typography */
+  /* Semantic Design Tokens */
+  --brand-primary: var(--cocoa);
+  --brand-secondary: var(--sage);
+  --brand-accent: var(--honey);
+  --canvas-primary: var(--cream);
+  --canvas-secondary: #EFE6DA;
+  --surface-primary: var(--soft-white);
+  --surface-secondary: #F0E3D7;
+  --surface-elevated: #FFFFFF;
+  --surface-overlay: rgba(39, 35, 31, 0.48);
+
+  /* Texture Tokens (Self-Hosted Seamless SVG Ceramic Grain) */
+  --texture-background: url("/static/civicsense-ui/textures/ceramic-grain.svg");
+  --texture-surface: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(230, 201, 184, 0.28), transparent 62%),
+                     radial-gradient(ellipse 65% 45% at 92% 10%, rgba(212, 155, 84, 0.16), transparent 60%);
+  --texture-card: none;
+  --texture-highlight: rgba(212, 155, 84, 0.24);
+  --texture-opacity: 1;
+
+  /* Legacy/App Alias Mapping */
+  --bg-0: var(--canvas-primary);
+  --bg-canvas: var(--canvas-primary);
+  --bg-mesh: var(--texture-surface);
+  --bg-mesh-size: 100% 100%;
+  --bg-rail: var(--ink);
+  --bg-1: var(--surface-primary);
+  --bg-2: var(--surface-secondary);
+  --bg-3: var(--surface-elevated);
+  --surface-1: var(--surface-primary);
+  --surface-2: var(--surface-secondary);
+  --surface-3: #E6D8CB;
+  --surface-glass: rgba(255, 252, 247, 0.90);
+  --surface-ink: var(--ink);
+
+  --bd-1: rgba(107, 67, 46, 0.14);
+  --bd-2: rgba(107, 67, 46, 0.24);
+  --border-1: rgba(107, 67, 46, 0.14);
+  --border-2: rgba(107, 67, 46, 0.24);
+  --border-3: rgba(107, 67, 46, 0.38);
+
+  --tx-1: var(--ink);
+  --tx-2: #594F46;
+  --tx-3: #70655B;
+  --text-1: var(--ink);
+  --text-2: #594F46;
+  --text-3: #70655B;
+
+  /* MynU Espresso Sidebar + Honey Active Pill */
+  --sidebar-bg: #27231F;
+  --sidebar-border: rgba(255, 252, 247, 0.10);
+  --sidebar-surface: rgba(255, 252, 247, 0.07);
+  --sidebar-text: rgba(255, 252, 247, 0.80);
+  --sidebar-hover: rgba(255, 252, 247, 0.10);
+  --sidebar-muted: rgba(255, 252, 247, 0.56);
+  --sidebar-active: #D49B54;
+  --sidebar-active-border: #C48A42;
+  --sidebar-active-text: #27231F;
+  --sidebar-indicator: #D49B54;
+  --sidebar-brand: #FFFCF7;
+
+  --primary: var(--cocoa);
+  --primary-hover: var(--cocoa-deep);
+  --primary-fg: var(--soft-white);
+  --accent: var(--sage-deep);
+  --accent-soft: rgba(212, 155, 84, 0.16);
+  --accent-fg: var(--soft-white);
+  --highlight: var(--honey);
+  --highlight-fg: var(--ink);
+  --focus-ring: var(--honey);
+
+  --cs-ink: var(--ink);
+  --cs-navy: var(--cocoa);
+  --cs-teal: var(--sage-deep);
+  --cs-yellow: var(--honey);
+  --cs-coral: var(--terracotta);
+  --cs-red: #B44839;
+  --cs-success: var(--sage-ink);
+  --cs-warning: var(--honey-ink);
+  --cs-info: var(--cocoa);
+
+  /* Ember / Page-Burn Signature Tokens (harmonized with Cocoa & Honey) */
+  --ember-char: #27231F;
+  --ember-glow: #B4632A;
+  --ember-hot: #D49B54;
+  --ember-tip: #F6DFB0;
+
+  /* MynU Gradients */
+  --hero-bg: linear-gradient(135deg, #27231F 0%, #4E3426 52%, #6B432E 100%);
+  --hero-text: #FFFCF7;
+  --gradient-primary: linear-gradient(135deg, #6B432E 0%, #8C5B3E 100%);
+  --gradient-blush: linear-gradient(145deg, rgba(230, 201, 184, 0.62) 0%, rgba(255, 252, 247, 0.90) 100%);
+
+  /* MynU Typography (Warm Serif Display + Humanist Sans Body, Zero CDN) */
   --font-scale: 1;
-  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, sans-serif;
-  --font-display: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", ui-serif, serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --text-xs: 0.74rem;
-  --text-sm: 0.84rem;
-  --text-base: 0.94rem;
-  --text-lg: 1.08rem;
-  --text-xl: clamp(1.2rem, 1.8vw, 1.4rem);
-  --text-2xl: clamp(1.45rem, 2.5vw, 1.95rem);
-  --text-hero: clamp(1.85rem, 3.8vw, 2.95rem);
+  --text-xs: 0.76rem;
+  --text-sm: 0.86rem;
+  --text-base: 0.93rem;
+  --text-lg: 1.12rem;
+  --text-xl: clamp(1.25rem, 1.8vw, 1.45rem);
+  --text-2xl: clamp(1.6rem, 2.7vw, 2.15rem);
+  --text-hero: clamp(2.15rem, 4.4vw, 3.65rem);
 
-  /* Spacing & Shape Scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 22px;
-  --space-6: 28px;
-  --space-8: 40px;
+  /* Spacing Scale */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
 
+  /* MynU Organic Ceramic Radii (--radius: 1.25rem) */
   --radius-xs: 8px;
-  --radius-sm: 11px;
+  --radius-sm: 10px;
   --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-lg: 20px;
   --radius-xl: 28px;
   --radius-pill: 999px;
 
-  /* Motion & Easing */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Warm Cocoa-Tinted Elevation Shadows */
+  --shadow-xs: 0 2px 8px -4px rgba(107, 67, 46, 0.20);
+  --shadow-sm: 0 10px 30px -18px rgba(107, 67, 46, 0.40);
+  --shadow-md: 0 18px 30px -14px rgba(107, 67, 46, 0.45), 0 4px 10px -4px rgba(107, 67, 46, 0.25);
+  --shadow-glow: 0 10px 24px -10px rgba(212, 155, 84, 0.45);
+
+  /* MynU Motion Curve */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
   --ease-ember: cubic-bezier(0.42, 0, 0.24, 1);
   --dur-fast: 150ms;
   --dur-base: 240ms;
-  --dur-slow: 480ms;
-  --dur-burn: 640ms;
+  --dur-slow: 460ms;
+  --dur-burn: 620ms;
 
-  /* Z-index Layers */
-  --z-base: 1;
-  --z-sticky: 30;
-  --z-nav: 45;
-  --z-progress: 80;
-  --z-drawer: 120;
-  --z-burn: 650;
-  --z-modal: 900;
-  --z-toast: 1000;
-
-  /* Dynamic Experience Surface Tokens (Default: Everyday Life — Light) */
-  --bg-canvas: #F5F4F0;
-  --bg-mesh: radial-gradient(ellipse 80% 55% at 15% -10%, rgba(43, 143, 215, 0.11), transparent 60%),
-             radial-gradient(ellipse 65% 45% at 92% 6%, rgba(18, 169, 154, 0.10), transparent 55%),
-             radial-gradient(ellipse 70% 60% at 50% 110%, rgba(255, 207, 67, 0.08), transparent 60%);
-  --surface-1: #FFFDF9;
-  --surface-2: #F0F3F7;
-  --surface-3: #E6ECF2;
-  --surface-glass: rgba(255, 253, 249, 0.78);
-  --surface-ink: #122744;
-  --sidebar-bg: #11243E;
-  --sidebar-surface: rgba(255, 255, 255, 0.06);
-  --sidebar-text: #EAF1F8;
-  --sidebar-muted: #98B0CA;
-  --sidebar-active: rgba(255, 207, 67, 0.16);
-  --sidebar-active-border: rgba(255, 207, 67, 0.42);
-  --sidebar-active-text: #FFFFFF;
-
-  --text-1: #132846;
-  --text-2: #4A5B73;
-  --text-3: #64748B;
-  --border-1: rgba(24, 52, 91, 0.09);
-  --border-2: rgba(24, 52, 91, 0.16);
-  --border-3: rgba(24, 52, 91, 0.28);
-
-  --primary: #18345B;
-  --primary-hover: #234C78;
-  --primary-fg: #FFFFFF;
-  --accent: #0D8C80;
-  --accent-soft: rgba(18, 169, 154, 0.12);
-  --accent-fg: #FFFFFF;
-  --highlight: #FFCF43;
-  --highlight-fg: #18345B;
-  --focus-ring: #2B8FD7;
-
-  --hero-bg: linear-gradient(132deg, #102440 0%, #1B3E68 52%, #11646F 100%);
-  --hero-text: #FFFFFF;
-  --shadow-xs: 0 1px 2px rgba(15, 35, 64, 0.04);
-  --shadow-sm: 0 4px 16px -4px rgba(15, 35, 64, 0.07), 0 1px 3px rgba(15, 35, 64, 0.04);
-  --shadow-md: 0 16px 40px -12px rgba(15, 35, 64, 0.14), 0 4px 12px -4px rgba(15, 35, 64, 0.06);
-  --shadow-glow: 0 12px 32px -8px rgba(18, 169, 154, 0.32);
+  /* Z-index */
+  --z-base: 1; --z-sticky: 30; --z-nav: 45; --z-progress: 80;
+  --z-drawer: 120; --z-inspector: 160; --z-burn: 650; --z-modal: 900; --z-toast: 1000;
 
   --card-pad: 20px;
   --card-border-w: 1px;
   --card-bottom-w: 1px;
   --grid-gap: 16px;
-  --blur-amt: 16px;
+  --blur-amt: 12px;
   --touch-min: 44px;
 }
 
 /* ==========================================================================
-   EXPERIENCE IDENTITY: KIDS PLAY & DISCOVER
-   Playful, tactile, sunshine-bright, chunky approachable controls
-   ========================================================================== */
-html[data-theme="kids_play"] {
-  --bg-canvas: #EEF8FF;
-  --bg-mesh: radial-gradient(ellipse 75% 50% at 10% 0%, rgba(255, 207, 67, 0.24), transparent 60%),
-             radial-gradient(ellipse 65% 45% at 95% 15%, rgba(43, 143, 215, 0.20), transparent 55%),
-             radial-gradient(ellipse 70% 55% at 50% 100%, rgba(18, 169, 154, 0.16), transparent 60%);
-  --surface-1: #FFFFFF;
-  --surface-2: #E6F4FE;
-  --surface-3: #D4ECFC;
-  --surface-glass: rgba(255, 255, 255, 0.90);
-  --sidebar-bg: #164972;
-  --sidebar-active: #FFCF43;
-  --sidebar-active-border: #E5A714;
-  --sidebar-active-text: #18345B;
-  --primary: #026AA2;
-  --primary-hover: #035785;
-  --accent: #0D8C80;
-  --accent-soft: rgba(255, 207, 67, 0.28);
-  --hero-bg: linear-gradient(128deg, #026AA2 0%, #11989B 56%, #24A98C 100%);
-  --radius-sm: 15px;
-  --radius-md: 22px;
-  --radius-lg: 28px;
-  --radius-xl: 34px;
-  --card-border-w: 1.5px;
-  --card-bottom-w: 4px;
-  --border-2: rgba(2, 106, 162, 0.20);
-  --border-3: rgba(2, 106, 162, 0.34);
-  --touch-min: 50px;
-  --ease-out: cubic-bezier(0.22, 1.15, 0.36, 1);
-}
-
-/* ==========================================================================
-   EXPERIENCE IDENTITY: WONDERLAND EXPERIENCE
-   Calm, organic, botanical sanctuary with generous breathing room
-   ========================================================================== */
-html[data-theme="wonderland"] {
-  --bg-canvas: #F6F2E9;
-  --bg-mesh: radial-gradient(ellipse 80% 55% at 12% 4%, rgba(125, 179, 164, 0.20), transparent 62%),
-             radial-gradient(ellipse 70% 55% at 92% 20%, rgba(169, 148, 205, 0.16), transparent 60%),
-             radial-gradient(ellipse 65% 50% at 50% 100%, rgba(255, 219, 166, 0.18), transparent 60%);
-  --surface-1: #FFFEFA;
-  --surface-2: #EEF2EC;
-  --surface-3: #E3EAE3;
-  --surface-glass: rgba(255, 254, 250, 0.84);
-  --sidebar-bg: #1F4740;
-  --sidebar-active: rgba(215, 232, 224, 0.18);
-  --sidebar-active-border: rgba(163, 210, 196, 0.50);
-  --primary: #21574E;
-  --primary-hover: #1A463E;
-  --accent: #6A5796;
-  --accent-soft: rgba(106, 87, 150, 0.12);
-  --hero-bg: linear-gradient(135deg, #1E4B43 0%, #3E6375 56%, #5D4E87 100%);
-  --radius-sm: 14px;
-  --radius-md: 22px;
-  --radius-lg: 28px;
-  --card-pad: 24px;
-  --grid-gap: 20px;
-  --touch-min: 50px;
-  --text-1: #1C3530;
-  --text-2: #4B605C;
-  --border-1: rgba(33, 87, 78, 0.09);
-  --border-2: rgba(33, 87, 78, 0.17);
-  --dur-base: 320ms;
-}
-
-/* ==========================================================================
-   ENGINEERED DARK MODE (Never blindly inverted)
+   WARM ESPRESSO DARK MODE (MynU Dark Ceramic)
    ========================================================================== */
 html[data-appearance="dark"] {
-  --bg-canvas: #07101C;
-  --bg-mesh: radial-gradient(ellipse 75% 50% at 18% -5%, rgba(43, 143, 215, 0.16), transparent 60%),
-             radial-gradient(ellipse 65% 45% at 88% 12%, rgba(18, 169, 154, 0.14), transparent 55%),
-             radial-gradient(ellipse 70% 50% at 50% 108%, rgba(255, 124, 100, 0.06), transparent 60%);
-  --surface-1: #0E1B2F;
-  --surface-2: #14253F;
-  --surface-3: #1C3152;
-  --surface-glass: rgba(14, 27, 47, 0.78);
-  --surface-ink: #040912;
-  --sidebar-bg: #050C17;
-  --sidebar-surface: rgba(255, 255, 255, 0.05);
-  --sidebar-text: #E5EDF6;
-  --sidebar-muted: #7F96B2;
-  --sidebar-active: rgba(56, 189, 248, 0.16);
-  --sidebar-active-border: rgba(56, 189, 248, 0.42);
-  --sidebar-active-text: #FFFFFF;
+  --canvas-primary: #1B1714;
+  --canvas-secondary: #221D19;
+  --surface-primary: #26211D;
+  --surface-secondary: #302924;
+  --surface-elevated: #38302A;
+  --texture-background: url("/static/civicsense-ui/textures/espresso-grain.svg");
+  --texture-surface: radial-gradient(ellipse 75% 50% at 15% 0%, rgba(212, 155, 84, 0.10), transparent 62%),
+                     radial-gradient(ellipse 65% 45% at 90% 12%, rgba(137, 150, 124, 0.08), transparent 60%);
+  --surface-3: #3D342E;
+  --surface-glass: rgba(38, 33, 29, 0.90);
 
-  --text-1: #F3F7FC;
-  --text-2: #B6C7DC;
-  --text-3: #8399B5;
-  --border-1: rgba(148, 163, 184, 0.12);
-  --border-2: rgba(148, 163, 184, 0.22);
-  --border-3: rgba(148, 163, 184, 0.36);
+  --bd-1: rgba(246, 240, 232, 0.11);
+  --bd-2: rgba(246, 240, 232, 0.20);
+  --border-1: rgba(246, 240, 232, 0.11);
+  --border-2: rgba(246, 240, 232, 0.20);
+  --border-3: rgba(246, 240, 232, 0.34);
 
-  --primary: #38BDF8;
-  --primary-hover: #7DD3FC;
-  --primary-fg: #051B2C;
-  --accent: #2DD4BF;
-  --accent-soft: rgba(45, 212, 191, 0.14);
-  --accent-fg: #04221F;
-  --focus-ring: #FFCF43;
-  --hero-bg: linear-gradient(132deg, #0B1B34 0%, #15355B 55%, #0E4B52 100%);
-  --shadow-sm: 0 4px 18px -4px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 20px 50px -12px rgba(0, 0, 0, 0.58);
-}
+  --tx-1: #F6F0E8;
+  --tx-2: #D6CABC;
+  --tx-3: #ABA093;
+  --text-1: #F6F0E8;
+  --text-2: #D6CABC;
+  --text-3: #ABA093;
 
-html[data-theme="kids_play"][data-appearance="dark"] {
-  --bg-canvas: #0A172B;
-  --surface-1: #132847;
-  --surface-2: #1A355C;
-  --sidebar-bg: #081529;
-  --sidebar-active: #FFCF43;
-  --sidebar-active-text: #0F2340;
-}
+  --sidebar-bg: #14110E;
+  --sidebar-border: rgba(246, 240, 232, 0.08);
+  --sidebar-active: #D49B54;
+  --sidebar-active-text: #1B1714;
+  --sidebar-brand: #F6F0E8;
 
-html[data-theme="wonderland"][data-appearance="dark"] {
-  --bg-canvas: #0E1716;
-  --surface-1: #172524;
-  --surface-2: #1F3130;
-  --surface-3: #283E3D;
-  --sidebar-bg: #091110;
-  --primary: #7ED4BF;
-  --accent: #C7B0F2;
-  --text-1: #F2F5F2;
-  --text-2: #B4C6C1;
+  --primary: #D49B54;
+  --primary-hover: #E5B16C;
+  --primary-fg: #1B1714;
+  --accent: #9FB08E;
+  --accent-soft: rgba(212, 155, 84, 0.16);
+  --accent-fg: #1B1714;
+  --focus-ring: #E5B16C;
+  --hero-bg: linear-gradient(135deg, #14110E 0%, #3A271E 54%, #4F3627 100%);
+  --shadow-sm: 0 10px 30px -18px rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 18px 36px -14px rgba(0, 0, 0, 0.72);
 }
 
 /* ==========================================================================
-   SURFACE, DENSITY & ACCESSIBILITY OVERRIDES
+   KIDS PLAY & DISCOVER (Honey & Apricot Studio — MynU Family)
    ========================================================================== */
-html[data-surface="solid"] {
-  --surface-glass: var(--surface-1);
-  --blur-amt: 0px;
-  --bg-mesh: none;
+html[data-theme="kids_play"] {
+  --canvas-primary: #FBF3E8;
+  --surface-primary: #FFFCF7;
+  --surface-secondary: #F8E5D4;
+  --sidebar-bg: #6B432E;
+  --sidebar-active: #F2BA63;
+  --sidebar-active-text: #27231F;
+  --primary: #C46B48;
+  --primary-hover: #A95738;
+  --accent: #7A8B6B;
+  --accent-soft: rgba(242, 186, 99, 0.28);
+  --hero-bg: linear-gradient(132deg, #6B432E 0%, #B86847 54%, #D49B54 100%);
+  --radius-md: 22px;
+  --radius-lg: 26px;
+  --card-border-w: 1.5px;
+  --card-bottom-w: 4px;
+  --touch-min: 54px;
 }
-html[data-reduced-transparency="true"] {
-  --surface-glass: var(--surface-1);
+
+/* ==========================================================================
+   WONDERLAND EXPERIENCE (Sage & Linen Sanctuary — #FBF8F1)
+   ========================================================================== */
+html[data-theme="wonderland"] {
+  --canvas-primary: #FBF8F1;
+  --surface-primary: #FFFCF7;
+  --surface-secondary: #ECEFE6;
+  --sidebar-bg: #3B4636;
+  --sidebar-active: #E6C9B8;
+  --sidebar-active-text: #27231F;
+  --primary: #4E5B46;
+  --primary-hover: #3B4636;
+  --accent: #89967C;
+  --accent-soft: rgba(137, 150, 124, 0.18);
+  --hero-bg: linear-gradient(132deg, #3B4636 0%, #596650 56%, #7A6B5C 100%);
+  --card-pad: 24px;
+  --grid-gap: 20px;
+  --touch-min: 56px;
+}
+
+/* ==========================================================================
+   SURFACE, DENSITY & HIGH-CONTRAST OVERRIDES
+   ========================================================================== */
+html[data-surface="solid"], html[data-reduced-transparency="true"] {
+  --surface-glass: var(--surface-primary);
+  --texture-background: none;
   --blur-amt: 0px;
 }
 
 html[data-surface="high_contrast"] {
-  --bg-canvas: #FFFFFF;
-  --bg-mesh: none;
-  --surface-1: #FFFFFF;
-  --surface-2: #F3F3F3;
-  --surface-3: #E6E6E6;
-  --surface-glass: #FFFFFF;
-  --sidebar-bg: #000000;
-  --sidebar-text: #FFFFFF;
-  --sidebar-muted: #FFFFFF;
-  --sidebar-active: #FFD600;
-  --sidebar-active-border: #FFFFFF;
-  --sidebar-active-text: #000000;
-  --text-1: #000000;
-  --text-2: #1A1A1A;
-  --text-3: #2B2B2B;
-  --border-1: #000000;
-  --border-2: #000000;
-  --border-3: #000000;
-  --primary: #002F6C;
-  --primary-fg: #FFFFFF;
-  --accent: #00574B;
-  --accent-fg: #FFFFFF;
-  --focus-ring: #D93832;
-  --card-border-w: 2px;
-  --card-bottom-w: 2px;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --blur-amt: 0px;
-  --hero-bg: #002F6C;
+  --canvas-primary: #FFFFFF; --surface-primary: #FFFFFF; --surface-secondary: #F1EFEA;
+  --surface-glass: #FFFFFF; --texture-background: none; --texture-surface: none;
+  --sidebar-bg: #000000; --sidebar-active: #FFD600; --sidebar-active-text: #000000; --sidebar-brand: #FFFFFF;
+  --tx-1: #000000; --tx-2: #1A1A1A; --tx-3: #262626; --text-1: #000000; --text-2: #1A1A1A;
+  --bd-1: #000000; --bd-2: #000000; --border-1: #000000; --border-2: #000000;
+  --primary: #000000; --primary-fg: #FFFFFF; --focus-ring: #D49B54;
+  --card-border-w: 2px; --card-bottom-w: 2px; --shadow-xs: none; --shadow-sm: none; --shadow-md: none;
 }
-
 html[data-surface="high_contrast"][data-appearance="dark"] {
-  --bg-canvas: #000000;
-  --surface-1: #000000;
-  --surface-2: #141414;
-  --surface-3: #222222;
-  --surface-glass: #000000;
-  --text-1: #FFFFFF;
-  --text-2: #F0F0F0;
-  --text-3: #E0E0E0;
-  --border-1: #FFFFFF;
-  --border-2: #FFFFFF;
-  --border-3: #FFFFFF;
-  --primary: #00E5FF;
-  --primary-fg: #000000;
-  --accent: #FFD600;
-  --accent-fg: #000000;
-  --focus-ring: #FFD600;
-  --hero-bg: #000000;
+  --canvas-primary: #000000; --surface-primary: #000000; --surface-secondary: #161616;
+  --tx-1: #FFFFFF; --tx-2: #F0F0F0; --text-1: #FFFFFF; --text-2: #F0F0F0;
+  --bd-1: #FFFFFF; --bd-2: #FFFFFF; --border-1: #FFFFFF; --border-2: #FFFFFF;
+  --primary: #FFD600; --primary-fg: #000000;
 }
 
 html[data-density="compact"] { --card-pad: 14px; --grid-gap: 11px; }
