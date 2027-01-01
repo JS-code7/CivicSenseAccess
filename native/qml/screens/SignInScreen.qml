@@ -3,8 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 /*
-  Native sign-in & registration screen connected to FastAPI auth endpoints.
-  Never treats local validation as proof of identity; parent calls CivicSenseBridge.
+  Native theme-aware Sign-In & Registration screen connected to FastAPI auth.
+  Fully supports Light/Dark/High-Contrast and all 3 Experience Themes.
 */
 ScrollView {
     id: root
@@ -23,191 +23,252 @@ ScrollView {
     property bool highContrast: false
     property bool registerMode: false
     property bool showServerConfig: false
+    property string emailError: ""
+    property string passError: ""
 
     clip: true
     contentWidth: availableWidth
 
     Rectangle {
         width: root.availableWidth
-        implicitHeight: contentColumn.implicitHeight + 48
-        color: highContrast ? "#FFFFFF" : "#FFF8EE"
+        implicitHeight: Math.max(root.height, contentColumn.implicitHeight + 52)
+        color: CivicTheme.background
 
         ColumnLayout {
             id: contentColumn
-            width: Math.min(parent.width - 32, 520)
+            width: Math.min(parent.width - 32, 480)
             x: (parent.width - width) / 2
-            y: 20
+            y: 22
             spacing: 14
 
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
                 Rectangle {
-                    width: 42; height: 42; radius: 14; color: "#FFCF43"
-                    Text { anchors.centerIn: parent; text: "✓"; color: "#18345B"; font.pixelSize: 25; font.bold: true }
+                    width: 40; height: 40; radius: 13; color: CivicTheme.yellow
+                    Text { anchors.centerIn: parent; text: "✓"; color: CivicTheme.navy; font.pixelSize: 22; font.bold: true }
                 }
                 Text {
-                    text: "CivicSense <font color='#D93832'>Access</font>"
-                    textFormat: Text.RichText
-                    color: "#18345B"; font.pixelSize: 21; font.bold: true
+                    text: "CivicSense Access"
+                    color: CivicTheme.textPrimary
+                    font.pixelSize: Math.round(20 * CivicTheme.fontScale)
+                    font.bold: true
                 }
             }
 
-            Image {
+            // Editorial showcase hero banner
+            Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 162
-                source: "../assets/civic-community-illustration.png"
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                mipmap: true
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: root.registerMode ? "Create your account" : "Welcome back"
-                color: highContrast ? "#000000" : "#18345B"
-                font.pixelSize: 27; font.bold: true
-            }
-            Text {
-                Layout.fillWidth: true
-                text: root.statusMessage
-                color: highContrast ? "#111111" : "#4B5B70"
-                font.pixelSize: 13; wrapMode: Text.WordWrap
-            }
-
-            StatusChip {
-                text: root.backendStatus
-                tone: root.backendStatus.indexOf("Connected") === 0 ? CivicTheme.success : CivicTheme.warning
-            }
-
-            Text { visible: root.registerMode; text: "Full name"; color: "#344B66"; font.bold: true; font.pixelSize: 13 }
-            TextField {
-                id: nameField
-                visible: root.registerMode
-                Layout.fillWidth: true
-                Layout.minimumHeight: 50
-                placeholderText: "Your full name"
-                background: Rectangle { radius: 13; color: "white"; border.width: 1; border.color: nameField.activeFocus ? "#2B8FD7" : "#D8E2EA" }
-            }
-
-            Text { text: "Email address"; color: "#344B66"; font.bold: true; font.pixelSize: 13 }
-            TextField {
-                id: emailField
-                Layout.fillWidth: true
-                Layout.minimumHeight: 50
-                placeholderText: "you@example.com"
-                inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase
-                validator: RegularExpressionValidator { regularExpression: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }
-                background: Rectangle { radius: 13; color: "white"; border.width: 1; border.color: emailField.activeFocus ? "#2B8FD7" : "#D8E2EA" }
-            }
-
-            Text { text: "Password"; color: "#344B66"; font.bold: true; font.pixelSize: 13 }
-            TextField {
-                id: passwordField
-                Layout.fillWidth: true
-                Layout.minimumHeight: 50
-                placeholderText: "At least 8 characters"
-                echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                inputMethodHints: Qt.ImhNoPredictiveText
-                background: Rectangle { radius: 13; color: "white"; border.width: 1; border.color: passwordField.activeFocus ? "#2B8FD7" : "#D8E2EA" }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                CheckBox {
-                    text: "Keep me signed in"
-                    checked: root.rememberMe
-                    onToggled: root.rememberMe = checked
+                Layout.preferredHeight: 150
+                radius: CivicTheme.radiusCard
+                clip: true
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: CivicTheme.heroTop }
+                    GradientStop { position: 1.0; color: CivicTheme.heroBottom }
                 }
-                Item { Layout.fillWidth: true }
-                Button {
-                    text: root.showPassword ? "Hide" : "Show"
-                    flat: true
-                    onClicked: root.showPassword = !root.showPassword
+                Image {
+                    anchors.fill: parent
+                    source: "../assets/civic-community-illustration.png"
+                    fillMode: Image.PreserveAspectCrop
+                    opacity: 0.42
+                    asynchronous: true
+                    mipmap: true
                 }
-            }
-
-            Button {
-                Layout.fillWidth: true
-                Layout.minimumHeight: 54
-                enabled: !root.busy
-                text: root.busy ? "Connecting…" : (root.registerMode ? "Create account  →" : "Sign in securely  →")
-                onClicked: {
-                    if (!emailField.acceptableInput || emailField.text.trim().length === 0) {
-                        root.statusMessage = "Please enter a valid email address."
-                        emailField.forceActiveFocus()
-                        return
+                ColumnLayout {
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                    anchors.margins: 14
+                    spacing: 4
+                    Text {
+                        text: "CITIZEN WORKSPACE"
+                        color: "#FFE38A"
+                        font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.0
                     }
-                    if (passwordField.text.length < 8) {
-                        root.statusMessage = "Password must be at least 8 characters."
-                        passwordField.forceActiveFocus()
-                        return
-                    }
-                    if (root.registerMode) {
-                        var nm = nameField.text.trim()
-                        if (nm.length === 0) nm = emailField.text.trim().split("@")[0]
-                        root.registerRequested(nm, emailField.text.trim(), passwordField.text, root.rememberMe)
-                    } else {
-                        root.signInRequested(emailField.text.trim(), passwordField.text, root.rememberMe)
+                    Text {
+                        Layout.fillWidth: true
+                        text: "One calm space for services, health, documents & voice."
+                        color: "#FFFFFF"
+                        font.pixelSize: Math.round(15 * CivicTheme.fontScale)
+                        font.weight: Font.Bold
+                        wrapMode: Text.WordWrap
                     }
                 }
-                background: Rectangle {
-                    radius: 14
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#FFCF43" }
-                        GradientStop { position: 1.0; color: "#FFB934" }
+            }
+
+            GlassSurface {
+                Layout.fillWidth: true
+                implicitHeight: formCol.implicitHeight + 32
+
+                ColumnLayout {
+                    id: formCol
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: root.registerMode ? "Create your account" : "Welcome back"
+                                color: CivicTheme.textPrimary
+                                font.pixelSize: Math.round(21 * CivicTheme.fontScale)
+                                font.bold: true
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.statusMessage
+                                color: CivicTheme.textSecondary
+                                font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    StatusChip {
+                        text: root.backendStatus
+                        tone: root.backendStatus.indexOf("Connected") === 0 ? CivicTheme.success : CivicTheme.warning
+                    }
+
+                    CivicTextField {
+                        id: nameField
+                        visible: root.registerMode
+                        Layout.fillWidth: true
+                        label: "Full name"
+                        placeholderText: "Your full name"
+                    }
+
+                    CivicTextField {
+                        id: emailField
+                        Layout.fillWidth: true
+                        label: "Email address"
+                        placeholderText: "you@example.com"
+                        errorText: root.emailError
+                        inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase
+                        validator: RegularExpressionValidator { regularExpression: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }
+                        onFieldEdited: root.emailError = ""
+                    }
+
+                    CivicTextField {
+                        id: passwordField
+                        Layout.fillWidth: true
+                        label: "Password"
+                        placeholderText: "At least 8 characters"
+                        errorText: root.passError
+                        echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                        onFieldEdited: root.passError = ""
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        CheckBox {
+                            text: "Keep me signed in"
+                            checked: root.rememberMe
+                            onToggled: root.rememberMe = checked
+                            contentItem: Text {
+                                text: parent.text
+                                color: CivicTheme.textSecondary
+                                font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                                leftPadding: parent.indicator.width + 6
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        CivicButton {
+                            compact: true
+                            variant: "ghost"
+                            text: root.showPassword ? "Hide pw" : "Show pw"
+                            onClicked: root.showPassword = !root.showPassword
+                        }
+                    }
+
+                    CivicButton {
+                        Layout.fillWidth: true
+                        Layout.minimumHeight: CivicTheme.primaryTouchHeight
+                        variant: "yellow"
+                        enabled: !root.busy
+                        text: root.busy ? "Connecting…" : (root.registerMode ? "Create account  →" : "Sign in securely  →")
+                        onClicked: {
+                            root.emailError = ""
+                            root.passError = ""
+                            if (!emailField.acceptableInput || emailField.text.trim().length === 0) {
+                                root.emailError = "Please enter a valid email address."
+                                emailField.forceInputFocus()
+                                return
+                            }
+                            if (passwordField.text.length < 8) {
+                                root.passError = "Password must be at least 8 characters."
+                                passwordField.forceInputFocus()
+                                return
+                            }
+                            if (root.registerMode) {
+                                var nm = nameField.text.trim()
+                                if (nm.length === 0) nm = emailField.text.trim().split("@")[0]
+                                root.registerRequested(nm, emailField.text.trim(), passwordField.text, root.rememberMe)
+                            } else {
+                                root.signInRequested(emailField.text.trim(), passwordField.text, root.rememberMe)
+                            }
+                        }
+                    }
+
+                    CivicButton {
+                        Layout.fillWidth: true
+                        variant: "secondary"
+                        text: "Explore as guest (Restricted demo scope)"
+                        onClicked: root.guestRequested()
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        CivicButton {
+                            compact: true
+                            variant: "ghost"
+                            text: "Forgot password?"
+                            onClicked: root.forgotPasswordRequested(emailField.text.trim())
+                        }
+                        Item { Layout.fillWidth: true }
+                        CivicButton {
+                            compact: true
+                            variant: "ghost"
+                            text: root.registerMode ? "Back to sign in" : "Create account"
+                            onClicked: root.registerMode = !root.registerMode
+                        }
                     }
                 }
-                contentItem: Text { text: parent.text; color: "#18345B"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
             }
 
-            Button {
-                Layout.fillWidth: true
-                Layout.minimumHeight: 48
-                text: "Explore as a guest (Demo scope)"
-                onClicked: root.guestRequested()
-                background: Rectangle { radius: 13; color: "#EAF8F5"; border.color: "#9ADBD2" }
-                contentItem: Text { text: parent.text; color: "#0F6E66"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Button {
-                    text: "Forgot password?"
-                    flat: true
-                    onClicked: root.forgotPasswordRequested(emailField.text.trim())
-                }
-                Item { Layout.fillWidth: true }
-                Button {
-                    text: root.registerMode ? "Back to sign in" : "Create account"
-                    flat: true
-                    onClicked: root.registerMode = !root.registerMode
-                }
-            }
-
-            Button {
+            CivicButton {
                 Layout.alignment: Qt.AlignHCenter
-                text: root.showServerConfig ? "Hide backend URL settings" : "Configure backend URL"
-                flat: true
+                compact: true
+                variant: "ghost"
+                text: root.showServerConfig ? "Hide backend URL settings" : "Configure HTTPS backend URL"
                 onClicked: root.showServerConfig = !root.showServerConfig
             }
 
-            ColumnLayout {
+            GlassSurface {
                 visible: root.showServerConfig
+                subtle: true
                 Layout.fillWidth: true
-                spacing: 6
-                Text { text: "HTTPS FastAPI Backend URL"; font.pixelSize: 12; color: "#344B66"; font.bold: true }
-                TextField {
-                    id: urlField
-                    Layout.fillWidth: true
-                    text: root.apiBaseUrl
-                    placeholderText: "https://your-civicsense-app.vercel.app"
-                    background: Rectangle { radius: 10; color: "white"; border.color: "#CBD5E1" }
-                }
-                Button {
-                    Layout.fillWidth: true
-                    text: "Save & Check Connection"
-                    onClicked: root.apiUrlChangedRequested(urlField.text)
+                implicitHeight: srvCol.implicitHeight + 28
+                ColumnLayout {
+                    id: srvCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 8
+                    CivicTextField {
+                        id: urlField
+                        Layout.fillWidth: true
+                        label: "HTTPS FastAPI Backend URL"
+                        text: root.apiBaseUrl
+                        placeholderText: "https://civicsense-access.vercel.app"
+                    }
+                    CivicButton {
+                        Layout.fillWidth: true
+                        variant: "primary"
+                        text: "Save & Check Connection"
+                        onClicked: root.apiUrlChangedRequested(urlField.text)
+                    }
                 }
             }
         }

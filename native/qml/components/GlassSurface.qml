@@ -1,16 +1,29 @@
 import QtQuick
 
+/*
+  GlassSurface — tactile elevated card matching web .surface rules.
+  Kids theme gains a playful thicker bottom rim; high contrast removes blur/shadow.
+*/
 Rectangle {
     id: root
     property bool interactive: false
+    property bool subtle: false
     radius: CivicTheme.radiusCard
-    color: CivicTheme.glassSurface
-    border.width: CivicTheme.surfaceMode === "high_contrast" ? 2 : 1
+    color: subtle ? CivicTheme.surfaceSecondary : CivicTheme.glassSurface
+    border.width: CivicTheme.cardBorderWidth
     border.color: CivicTheme.border
     clip: true
 
-    // Note: Keep dense text, checklists and warnings on opaque solid rectangles.
-    // On capable GPUs, MultiEffect blur may be attached only to floating navigation chrome.
+    Rectangle {
+        visible: CivicTheme.cardBottomWidth > 1 && !root.subtle
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: CivicTheme.cardBottomWidth
+        color: CivicTheme.borderStrong
+        opacity: 0.7
+    }
+
     Behavior on color {
         ColorAnimation { duration: CivicTheme.animMs }
     }

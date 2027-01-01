@@ -5,20 +5,32 @@ Rectangle {
     id: chip
     property string text: ""
     property color tone: CivicTheme.teal
-    implicitHeight: 28
-    implicitWidth: label.implicitWidth + 20
-    radius: 14
-    color: Qt.rgba(tone.r, tone.g, tone.b, 0.16)
-    border.width: 1
-    border.color: Qt.rgba(tone.r, tone.g, tone.b, 0.45)
+    property bool solid: false
+    implicitHeight: 26
+    implicitWidth: Math.min(280, row.implicitWidth + 18)
+    radius: CivicTheme.radiusPill
+    color: solid ? tone : Qt.rgba(tone.r, tone.g, tone.b, CivicTheme.darkMode ? 0.22 : 0.14)
+    border.width: CivicTheme.surfaceMode === "high_contrast" ? 1.5 : 1
+    border.color: solid ? "transparent" : Qt.rgba(tone.r, tone.g, tone.b, CivicTheme.darkMode ? 0.55 : 0.36)
 
-    Text {
-        id: label
+    RowLayout {
+        id: row
         anchors.centerIn: parent
-        text: chip.text
-        color: CivicTheme.textPrimary
-        font.pixelSize: Math.round(12 * CivicTheme.fontScale)
-        font.weight: Font.DemiBold
-        Accessible.name: chip.text
+        spacing: 5
+        Rectangle {
+            width: 6
+            height: 6
+            radius: 3
+            color: chip.solid ? "#FFFFFF" : chip.tone
+        }
+        Text {
+            text: chip.text
+            color: chip.solid ? "#FFFFFF" : CivicTheme.textPrimary
+            font.pixelSize: Math.round(11 * CivicTheme.fontScale)
+            font.weight: Font.Bold
+            elide: Text.ElideRight
+            Layout.maximumWidth: 240
+            Accessible.name: chip.text
+        }
     }
 }

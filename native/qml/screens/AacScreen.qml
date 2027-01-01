@@ -7,33 +7,85 @@ ScrollView {
     signal closeRequested()
     property string selectedPhrase: ""
 
-    ColumnLayout {
-        width: parent.width - 32
-        x: 16
-        spacing: 10
+    clip: true
+    contentWidth: availableWidth
 
-        RowLayout {
-            Button { text: "← Back"; onClicked: root.closeRequested() }
-            Text { text: "AAC Phrase Board"; color: CivicTheme.textPrimary; font.weight: Font.Bold; font.pixelSize: 17 }
+    ColumnLayout {
+        width: root.availableWidth - 28
+        x: 14
+        spacing: CivicTheme.spacingMd
+
+        Item { height: 4 }
+        CivicHeader {
+            showBack: true
+            eyebrow: "AccessCore"
+            title: "AAC Phrase Board"
+            badgeText: civicBridge.language.toUpperCase()
+            badgeTone: CivicTheme.teal
+            onBackClicked: root.closeRequested()
         }
+
+        GlassSurface {
+            subtle: true
+            Layout.fillWidth: true
+            implicitHeight: aacNote.implicitHeight + 22
+            Text {
+                id: aacNote
+                anchors.fill: parent
+                anchors.margins: 11
+                wrapMode: Text.WordWrap
+                color: CivicTheme.textSecondary
+                font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                text: "Tap any large tile to spotlight and confirm speech output. Speech requires device TTS availability."
+            }
+        }
+
         Repeater {
             model: civicBridge.aacPhrases()
-            delegate: Button {
+            delegate: GlassSurface {
                 Layout.fillWidth: true
-                Layout.minimumHeight: CivicTheme.primaryTouchHeight
-                text: civicBridge.language === "hi" ? modelData.hi
-                    : civicBridge.language === "gu" ? modelData.gu
-                    : modelData.en
-                onClicked: {
-                    root.selectedPhrase = text
-                    confirmSpeak.open()
+                implicitHeight: Math.max(CivicTheme.primaryTouchHeight + 18, tileCol.implicitHeight + 26)
+
+                ColumnLayout {
+                    id: tileCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 4
+                    Text {
+                        text: (modelData.category || "QUICK PHRASE").toUpperCase()
+                        color: CivicTheme.accent
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        font.letterSpacing: 0.8
+                    }
+                    Text {
+                        id: phraseLbl
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: civicBridge.language === "hi" ? modelData.hi
+                            : civicBridge.language === "gu" ? modelData.gu
+                            : modelData.en
+                        color: CivicTheme.textPrimary
+                        font.pixelSize: Math.round(18 * CivicTheme.fontScale)
+                        font.weight: Font.Bold
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        root.selectedPhrase = phraseLbl.text
+                        confirmSpeak.open()
+                    }
                 }
             }
         }
+
         ConfirmActionDialog {
             id: confirmSpeak
-            message: "Confirm speaking phrase aloud: \"" + root.selectedPhrase + "\""
+            message: "Confirm speaking phrase aloud: \"" + root.selectedPhrase + "\"\n\n(Note: Audio output depends on native Android TTS support.)"
             confirmLabel: "Speak (TTS)"
+            confirmVariant: "accent"
         }
+        Item { height: 18 }
     }
 }

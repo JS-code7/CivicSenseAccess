@@ -9,34 +9,40 @@ ScrollView {
 
     property string previewId: CivicTheme.experienceTheme
 
-    ColumnLayout {
-        width: parent.width - 32
-        x: 16
-        spacing: 14
+    clip: true
+    contentWidth: availableWidth
 
-        Item { height: 6 }
-        RowLayout {
-            Button { text: "← Back"; onClicked: root.closeRequested() }
-            Text {
-                text: "Experience Worlds"
-                font.pixelSize: 18
-                font.weight: Font.Bold
-                color: CivicTheme.textPrimary
-            }
+    ColumnLayout {
+        width: root.availableWidth - 28
+        x: 14
+        spacing: CivicTheme.spacingMd
+
+        Item { height: 4 }
+        CivicHeader {
+            showBack: true
+            eyebrow: "Three Worlds"
+            title: "Experience Themes"
+            onBackClicked: root.closeRequested()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: CivicTheme.textSecondary
+            font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+            text: "Choose freely anytime — themes are never assigned by age. All data, backend sync, and privacy controls remain unchanged."
         }
 
         Repeater {
             model: [
-                { id: "kids_play", name: "Kids Play & Discover", desc: "Sunshine-bright, tactile controls & friendly warmth", bg: "#E0F2FE", bar: "#026AA2", hero: "#12A99A", dot: "#FFCF43" },
-                { id: "everyday_life", name: "Everyday Life", desc: "Refined editorial workspace with navy/teal precision", bg: "#F5F4F0", bar: "#11243E", hero: "#0D8C80", dot: "#2B8FD7" },
-                { id: "wonderland", name: "Wonderland Experience", desc: "Calm botanical sanctuary with generous breathing room", bg: "#F6F2E9", bar: "#1F4740", hero: "#6A5796", dot: "#7DB3A4" }
+                { id: "kids_play", name: "Kids Play & Discover", desc: "Warm honey & apricot studio with tactile cocoa rims (54dp+)", bg: "#FBF3E8", bar: "#6B432E", hero: "#C46B48", dot: "#F2BA63" },
+                { id: "everyday_life", name: "Everyday Life", desc: "Authentic MynU ceramic: #F6F0E8 cream, #27231F ink & #D49B54 honey (48dp+)", bg: "#F6F0E8", bar: "#27231F", hero: "#6B432E", dot: "#D49B54" },
+                { id: "wonderland", name: "Wonderland Experience", desc: "Sage & linen sanctuary with #FBF8F1 ivory & blush highlights (56dp+)", bg: "#FBF8F1", bar: "#3B4636", hero: "#89967C", dot: "#E6C9B8" }
             ]
-            delegate: Rectangle {
+            delegate: GlassSurface {
                 Layout.fillWidth: true
                 implicitHeight: cardCol.implicitHeight + 28
-                radius: CivicTheme.radiusCard
-                color: CivicTheme.surface
-                border.width: root.previewId === modelData.id ? 3 : 1
+                border.width: root.previewId === modelData.id ? 2.5 : CivicTheme.cardBorderWidth
                 border.color: root.previewId === modelData.id ? modelData.hero : CivicTheme.border
 
                 ColumnLayout {
@@ -45,24 +51,26 @@ ScrollView {
                     anchors.margins: 14
                     spacing: 10
 
-                    // Mini real layout wireframe preview
+                    // Mini live layout wireframe preview
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 76
+                        height: 82
                         radius: 12
                         color: modelData.bg
+                        border.width: 1
+                        border.color: Qt.rgba(0, 0, 0, 0.08)
                         RowLayout {
                             anchors.fill: parent
                             anchors.margins: 8
                             spacing: 8
-                            Rectangle { width: 22; Layout.fillHeight: true; radius: 6; color: modelData.bar }
+                            Rectangle { width: 24; Layout.fillHeight: true; radius: 6; color: modelData.bar }
                             ColumnLayout {
                                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
-                                Rectangle { Layout.fillWidth: true; height: 24; radius: 6; color: modelData.hero }
+                                Rectangle { Layout.fillWidth: true; height: 26; radius: 6; color: modelData.hero }
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 6; color: "#FFFFFF" }
-                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 6; color: "#FFFFFF" }
+                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 6; color: "#FFFFFF"; border.color: Qt.rgba(0,0,0,0.08) }
+                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 6; color: "#FFFFFF"; border.color: Qt.rgba(0,0,0,0.08) }
                                 }
                             }
                         }
@@ -70,14 +78,25 @@ ScrollView {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: modelData.name; font.weight: Font.Bold; font.pixelSize: 16; color: CivicTheme.textPrimary }
+                        Text {
+                            text: modelData.name
+                            font.weight: Font.Bold
+                            font.pixelSize: Math.round(15 * CivicTheme.fontScale)
+                            color: CivicTheme.textPrimary
+                        }
                         Item { Layout.fillWidth: true }
                         Rectangle { width: 12; height: 12; radius: 6; color: modelData.dot }
                     }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData.desc; color: CivicTheme.textSecondary; font.pixelSize: 13 }
-                    Button {
+                    Text {
                         Layout.fillWidth: true
-                        Layout.minimumHeight: 46
+                        wrapMode: Text.WordWrap
+                        text: modelData.desc
+                        color: CivicTheme.textSecondary
+                        font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                    }
+                    CivicButton {
+                        Layout.fillWidth: true
+                        variant: CivicTheme.experienceTheme === modelData.id ? "accent" : "primary"
                         text: CivicTheme.experienceTheme === modelData.id ? "Active Theme ✓" : "Apply Theme"
                         onClicked: {
                             root.previewId = modelData.id
@@ -88,19 +107,41 @@ ScrollView {
             }
         }
 
-        Text { text: "Cinematic Motion"; font.pixelSize: 16; font.weight: Font.Bold; color: CivicTheme.textPrimary }
-        RowLayout {
+        GlassSurface {
             Layout.fillWidth: true
-            Repeater {
-                model: ["full", "balanced", "reduced", "off"]
-                delegate: Button {
+            implicitHeight: motCol.implicitHeight + 28
+            ColumnLayout {
+                id: motCol
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 8
+                CivicSectionHeader {
+                    eyebrow: "Motion Control"
+                    title: "Cinematic Motion"
+                }
+                Text {
                     Layout.fillWidth: true
-                    text: modelData
-                    highlighted: CivicTheme.cinematicMode === modelData
-                    onClicked: CivicTheme.cinematicMode = modelData
+                    wrapMode: Text.WordWrap
+                    color: CivicTheme.textSecondary
+                    font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                    text: "Controls the diagonal page-burn transition. Emergency (112) always bypasses motion."
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: ["full", "balanced", "reduced", "off"]
+                        delegate: CivicButton {
+                            Layout.fillWidth: true
+                            compact: true
+                            variant: CivicTheme.cinematicMode === modelData ? "primary" : "secondary"
+                            text: modelData
+                            onClicked: CivicTheme.cinematicMode = modelData
+                        }
+                    }
                 }
             }
         }
-        Item { height: 16 }
+        Item { height: 18 }
     }
 }

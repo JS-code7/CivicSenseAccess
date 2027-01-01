@@ -3,146 +3,160 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 ScrollView {
+    id: root
     signal openAsk()
     signal navigateTab(int idx)
     signal openAac()
+    signal openThemes()
     signal openEmergency()
 
-    ColumnLayout {
-        width: parent.width - 32
-        x: 16
-        spacing: 14
+    clip: true
+    contentWidth: availableWidth
 
-        Item { height: 6 }
-        GlassSurface {
+    ColumnLayout {
+        width: root.availableWidth - 28
+        x: 14
+        spacing: CivicTheme.spacingMd
+
+        Item { height: 4 }
+
+        // Editorial Gradient Hero Card
+        Rectangle {
             Layout.fillWidth: true
-            implicitHeight: heroCol.implicitHeight + 32
+            implicitHeight: heroCol.implicitHeight + 36
+            radius: CivicTheme.radiusCard + 4
+            clip: true
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: CivicTheme.heroTop }
+                GradientStop { position: 0.55; color: CivicTheme.heroMid }
+                GradientStop { position: 1.0; color: CivicTheme.heroBottom }
+            }
             ColumnLayout {
                 id: heroCol
                 anchors.fill: parent
-                anchors.margins: 16
+                anchors.margins: 18
                 spacing: 10
                 StatusChip {
+                    solid: true
                     text: civicBridge.backendOnline ? "Six engines • Synced" : "Six engines • Offline Demo"
-                    tone: CivicTheme.teal
+                    tone: civicBridge.backendOnline ? CivicTheme.success : CivicTheme.warning
                 }
                 Text {
                     Layout.fillWidth: true
                     text: "How can CivicSense help today?"
                     wrapMode: Text.WordWrap
-                    color: CivicTheme.textPrimary
-                    font.pixelSize: Math.round(20 * CivicTheme.fontScale)
+                    color: "#FFFFFF"
+                    font.pixelSize: Math.round(22 * CivicTheme.fontScale)
                     font.weight: Font.Bold
                 }
-                Button {
+                Text {
+                    Layout.fillWidth: true
+                    text: "Multilingual guidance, service journeys, documents, health notes, and calm everyday reminders."
+                    wrapMode: Text.WordWrap
+                    color: Qt.rgba(1, 1, 1, 0.85)
+                    font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                }
+                CivicButton {
                     Layout.fillWidth: true
                     Layout.minimumHeight: CivicTheme.primaryTouchHeight
-                    text: "Ask CivicSense (Text / Grounded)"
-                    onClicked: openAsk()
+                    variant: "yellow"
+                    text: "Ask CivicSense (BhashaBridge)  →"
+                    onClicked: root.openAsk()
                 }
             }
         }
 
-        // Live server-backed KPIs (shown honestly when synced)
+        // Honest Server-Backed KPI Grid
+        CivicSectionHeader {
+            eyebrow: "Live Overview"
+            title: "Your workspace summary"
+        }
+
         GridLayout {
             Layout.fillWidth: true
             columns: 2
             rowSpacing: 10
             columnSpacing: 10
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 74
-                radius: CivicTheme.radiusCard
-                color: CivicTheme.surface
-                border.color: CivicTheme.border
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: civicBridge.backendOnline ? String(civicBridge.journeys.length) : "—"
-                        color: CivicTheme.teal; font.pixelSize: 22; font.bold: true
+            Repeater {
+                model: [
+                    { val: civicBridge.backendOnline ? String(civicBridge.journeys.length) : "—", lbl: "Saved Journeys", tone: CivicTheme.teal, tab: 2 },
+                    { val: civicBridge.backendOnline ? String(civicBridge.documents.length) : "—", lbl: "Documents", tone: CivicTheme.blue, tab: 3 },
+                    { val: civicBridge.backendOnline ? String(civicBridge.reminders.length) : "—", lbl: "Reminders", tone: CivicTheme.primary, tab: 3 },
+                    { val: civicBridge.backendOnline ? String(civicBridge.unreadCount) : "—", lbl: "Unread Alerts", tone: CivicTheme.warning, tab: 3 }
+                ]
+                delegate: GlassSurface {
+                    Layout.fillWidth: true
+                    implicitHeight: 82
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 2
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: modelData.val
+                                color: modelData.tone
+                                font.pixelSize: Math.round(24 * CivicTheme.fontScale)
+                                font.weight: Font.Bold
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle { width: 8; height: 8; radius: 4; color: modelData.tone }
+                        }
+                        Text {
+                            text: modelData.lbl
+                            color: CivicTheme.textSecondary
+                            font.pixelSize: Math.round(12 * CivicTheme.fontScale)
+                            font.weight: Font.DemiBold
+                        }
                     }
-                    Text { text: "Journeys"; color: CivicTheme.textSecondary; font.pixelSize: 12 }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.navigateTab(modelData.tab)
+                    }
                 }
             }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 74
-                radius: CivicTheme.radiusCard
-                color: CivicTheme.surface
-                border.color: CivicTheme.border
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: civicBridge.backendOnline ? String(civicBridge.documents.length) : "—"
-                        color: CivicTheme.blue; font.pixelSize: 22; font.bold: true
-                    }
-                    Text { text: "Documents"; color: CivicTheme.textSecondary; font.pixelSize: 12 }
-                }
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 74
-                radius: CivicTheme.radiusCard
-                color: CivicTheme.surface
-                border.color: CivicTheme.border
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: civicBridge.backendOnline ? String(civicBridge.reminders.length) : "—"
-                        color: CivicTheme.navy; font.pixelSize: 22; font.bold: true
-                    }
-                    Text { text: "Reminders"; color: CivicTheme.textSecondary; font.pixelSize: 12 }
-                }
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 74
-                radius: CivicTheme.radiusCard
-                color: CivicTheme.surface
-                border.color: CivicTheme.border
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: civicBridge.backendOnline ? String(civicBridge.unreadCount) : "—"
-                        color: CivicTheme.warning; font.pixelSize: 22; font.bold: true
-                    }
-                    Text { text: "Unread Alerts"; color: CivicTheme.textSecondary; font.pixelSize: 12 }
-                }
-            }
+        }
+
+        // Engine Shortcuts
+        CivicSectionHeader {
+            eyebrow: "Modules"
+            title: "Jump right in"
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
-            Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Health"; onClicked: navigateTab(1) }
-            Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Government"; onClicked: navigateTab(2) }
-            Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Everyday"; onClicked: navigateTab(3) }
+            spacing: 8
+            CivicButton { Layout.fillWidth: true; variant: "primary"; text: "Health"; onClicked: root.navigateTab(1) }
+            CivicButton { Layout.fillWidth: true; variant: "primary"; text: "Services"; onClicked: root.navigateTab(2) }
+            CivicButton { Layout.fillWidth: true; variant: "primary"; text: "Daily"; onClicked: root.navigateTab(3) }
         }
 
+        // Inclusive Tools
         GlassSurface {
             Layout.fillWidth: true
-            implicitHeight: quickCol.implicitHeight + 28
+            implicitHeight: quickCol.implicitHeight + 30
             ColumnLayout {
                 id: quickCol
                 anchors.fill: parent
-                anchors.margins: 14
+                anchors.margins: 15
                 spacing: 8
-                Text {
-                    text: "Quick Inclusive Actions"
-                    color: CivicTheme.textPrimary
-                    font.pixelSize: Math.round(15 * CivicTheme.fontScale)
-                    font.weight: Font.DemiBold
+                CivicSectionHeader {
+                    eyebrow: "AccessCore"
+                    title: "Quick inclusive actions"
                 }
-                Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Refresh Synced Data"; enabled: civicBridge.backendOnline; onClicked: civicBridge.syncAllAsync() }
-                Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "AAC Phrase Board"; onClicked: openAac() }
-                Button { Layout.fillWidth: true; Layout.minimumHeight: CivicTheme.minTouchHeight; text: "Emergency Plan (tel:112)"; onClicked: openEmergency() }
+                CivicButton {
+                    Layout.fillWidth: true
+                    variant: "secondary"
+                    text: civicBridge.backendOnline ? "Refresh Synced Data" : "Offline — Connect in My Space"
+                    enabled: civicBridge.backendOnline
+                    onClicked: civicBridge.syncAllAsync()
+                }
+                CivicButton { Layout.fillWidth: true; variant: "secondary"; text: "AAC Phrase Board"; onClicked: root.openAac() }
+                CivicButton { Layout.fillWidth: true; variant: "secondary"; text: "Switch Experience Theme"; onClicked: root.openThemes() }
+                CivicButton { Layout.fillWidth: true; variant: "danger"; text: "Emergency Plan (tel:112)"; onClicked: root.openEmergency() }
             }
         }
-        Item { height: 12 }
+        Item { height: 18 }
     }
 }

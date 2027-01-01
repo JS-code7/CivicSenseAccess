@@ -58,6 +58,14 @@ if(BUILD_QT_APP)
                 qml/components/SourceEvidenceCard.qml
                 qml/components/ConfirmActionDialog.qml
                 qml/components/PageBurnOverlay.qml
+                qml/components/CivicButton.qml
+                qml/components/CivicTextField.qml
+                qml/components/CivicHeader.qml
+                qml/components/CivicSectionHeader.qml
+                qml/components/CivicEmptyState.qml
+                qml/components/CivicBottomNavigation.qml
+                qml/components/CivicLoadingState.qml
+                qml/components/CivicProgressIndicator.qml
                 qml/screens/SplashScreen.qml
                 qml/screens/OnboardingScreen.qml
                 qml/screens/SignInScreen.qml

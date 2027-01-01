@@ -6,39 +6,43 @@ Dialog {
     id: dlg
     property string message: "Please confirm before proceeding."
     property string confirmLabel: "Confirm"
+    property string confirmVariant: "primary"
     signal confirmed()
     modal: true
     anchors.centerIn: parent
     width: Math.min(parent ? parent.width - 32 : 340, 380)
+    padding: 20
 
     background: Rectangle {
         radius: CivicTheme.radiusCard
-        color: CivicTheme.surface
-        border.width: 1
-        border.color: CivicTheme.border
+        color: CivicTheme.surfaceElevated
+        border.width: CivicTheme.cardBorderWidth
+        border.color: CivicTheme.borderStrong
     }
 
     contentItem: ColumnLayout {
-        spacing: 14
+        spacing: 16
         Text {
             Layout.fillWidth: true
             text: dlg.message
             wrapMode: Text.WordWrap
             color: CivicTheme.textPrimary
             font.pixelSize: Math.round(14 * CivicTheme.fontScale)
+            font.weight: Font.Medium
+            lineHeight: 1.3
         }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Button {
+            CivicButton {
                 Layout.fillWidth: true
-                Layout.minimumHeight: CivicTheme.minTouchHeight
+                variant: "secondary"
                 text: "Cancel"
                 onClicked: dlg.reject()
             }
-            Button {
+            CivicButton {
                 Layout.fillWidth: true
-                Layout.minimumHeight: CivicTheme.minTouchHeight
+                variant: dlg.confirmVariant
                 text: dlg.confirmLabel
                 onClicked: {
                     dlg.confirmed()

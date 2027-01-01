@@ -4,7 +4,6 @@ import QtQuick.Layouts
 
 /*
   Native 3-slide swipeable onboarding carousel introducing CivicSense Access.
-  Matches the editorial web landing story without using a WebView.
 */
 Rectangle {
     id: root
@@ -17,19 +16,19 @@ Rectangle {
             eyebrow: "SIX INTELLIGENT ENGINES",
             title: "Technology that adapts to people.",
             desc: "BhashaBridge, Need2Path, EvidenceLock, DocSense, AccessCore, and CivicPulse unified in one calm citizen app.",
-            accent: "#0D8C80"
+            tone: "#0D8C80"
         },
         {
             eyebrow: "THREE VISUAL WORLDS",
             title: "Switch experiences anytime.",
             desc: "Choose Everyday Life, Kids Play & Discover, or Wonderland — same privacy, same data, instant transition.",
-            accent: "#2B8FD7"
+            tone: "#2B8FD7"
         },
         {
             eyebrow: "PRIVATE & HONEST",
-            title: "Always grounded. Always under your control.",
+            title: "Always grounded. Always in your control.",
             desc: "Argon2id authentication, server-side profile isolation, clear demo labels, and user-initiated Emergency 112.",
-            accent: "#FFCF43"
+            tone: "#B45309"
         }
     ]
 
@@ -47,13 +46,14 @@ Rectangle {
             Text {
                 text: "CivicSense Access"
                 color: CivicTheme.textPrimary
-                font.pixelSize: 16
+                font.pixelSize: Math.round(16 * CivicTheme.fontScale)
                 font.weight: Font.Bold
             }
             Item { Layout.fillWidth: true }
-            Button {
+            CivicButton {
+                compact: true
+                variant: "ghost"
                 text: "Skip"
-                flat: true
                 onClicked: root.finished()
             }
         }
@@ -69,39 +69,32 @@ Rectangle {
                 delegate: Item {
                     ColumnLayout {
                         anchors.centerIn: parent
-                        width: Math.min(parent.width - 12, 420)
-                        spacing: 18
+                        width: Math.min(parent.width - 8, 420)
+                        spacing: 16
 
-                        Image {
+                        GlassSurface {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 200
-                            source: "../assets/civic-community-illustration.png"
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            mipmap: true
+                            Layout.preferredHeight: 208
+                            Image {
+                                anchors.fill: parent
+                                source: "../assets/civic-community-illustration.png"
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                mipmap: true
+                            }
                         }
 
-                        Rectangle {
+                        StatusChip {
                             Layout.alignment: Qt.AlignHCenter
-                            implicitWidth: eyLbl.implicitWidth + 22
-                            implicitHeight: 28
-                            radius: 14
-                            color: CivicTheme.accentSoft
-                            Text {
-                                id: eyLbl
-                                anchors.centerIn: parent
-                                text: modelData.eyebrow
-                                color: CivicTheme.teal
-                                font.pixelSize: 11
-                                font.weight: Font.Bold
-                            }
+                            text: modelData.eyebrow
+                            tone: modelData.tone
                         }
 
                         Text {
                             Layout.fillWidth: true
                             text: modelData.title
                             color: CivicTheme.textPrimary
-                            font.pixelSize: 27
+                            font.pixelSize: Math.round(25 * CivicTheme.fontScale)
                             font.weight: Font.Bold
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
@@ -111,7 +104,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: modelData.desc
                             color: CivicTheme.textSecondary
-                            font.pixelSize: 14
+                            font.pixelSize: Math.round(14 * CivicTheme.fontScale)
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             lineHeight: 1.35
@@ -131,27 +124,23 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             count: pager.count
             currentIndex: pager.currentIndex
+            delegate: Rectangle {
+                implicitWidth: index === pager.currentIndex ? 22 : 8
+                implicitHeight: 8
+                radius: 4
+                color: index === pager.currentIndex ? CivicTheme.primary : CivicTheme.borderStrong
+                Behavior on implicitWidth { NumberAnimation { duration: CivicTheme.animMs } }
+            }
         }
 
-        Button {
+        CivicButton {
             Layout.fillWidth: true
-            Layout.minimumHeight: 54
+            Layout.minimumHeight: CivicTheme.primaryTouchHeight
+            variant: "yellow"
             text: pager.currentIndex < pager.count - 1 ? "Next  →" : "Get Started  →"
             onClicked: {
                 if (pager.currentIndex < pager.count - 1) pager.incrementCurrentIndex()
                 else root.finished()
-            }
-            background: Rectangle {
-                radius: 14
-                color: CivicTheme.yellow
-            }
-            contentItem: Text {
-                text: parent.text
-                color: CivicTheme.navy
-                font.bold: true
-                font.pixelSize: 15
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
             }
         }
     }
