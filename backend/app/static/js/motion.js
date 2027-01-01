@@ -1,18 +1,21 @@
 /* ==========================================================================
-   CivicSense Access — Cinematic Motion Engine v7.0
-   - Signature Page-Burning / Paper-Dissolve Transition (SVG turbulence + Canvas2D embers)
-   - IntersectionObserver Scroll-Triggered Reveals & Real-Value KPI Count-Up
-   - Scroll Progress Hairline & Subtle Parallax
-   - Desktop Pointer Tilt, Specular Light Sweep & Subtle Magnetic Buttons
-   Strictly respects Cinematic Motion setting (full | balanced | reduced | off)
+   CivicSense Access — Central Advanced Motion Engine
+   Integrates:
+     - CivicFireEngine (WebGL FBM procedural fire-burning page transition)
+     - FloatingElementsController (ambient ceramic drift + pointer parallax)
+     - ScrollRevealController (IntersectionObserver + clamped KPI count-ups)
+     - ParallaxController (scroll progress hairline + gentle depth shift)
+     - CardMotionController (3D desktop tilt + light sweep + magnetic CTAs)
+   Pauses off-screen/hidden tabs; respects Full | Balanced | Reduced | Off
    and OS prefers-reduced-motion: reduce.
    ========================================================================== */
 (function (global) {
   let _mode = localStorage.getItem("cs_cinematic_motion") || "full";
-  let _burnTimer = null;
-  let _emberRaf = null;
   let _revealObs = null;
   let _scrollBound = false;
+  let _pointerBound = false;
+  let _burnIdx = 0;
+  const _origins = ["right", "corner", "left", "top"];
 
   const prefersReduced = () =>
     Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -20,6 +23,7 @@
   function effectiveMode() {
     if (prefersReduced()) return "reduced";
     if (document.documentElement.getAttribute("data-reduced-motion") === "true") return "reduced";
+    if (document.hidden) return "off";
     return _mode;
   }
 
@@ -32,77 +36,11 @@
 
   function getMode() { return _mode; }
 
-  // Lightweight glowing ember particle burst sweeping diagonally with the burn edge
-  function spawnEmbers(canvas, durationMs) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const count = 34;
-    const particles = [];
-    const start = performance.now();
-
-    function frame(now) {
-      const elapsed = now - start;
-      const p = Math.min(elapsed / durationMs, 1);
-      ctx.clearRect(0, 0, w, h);
-
-      // Diagonal burn front moves from bottom-right/right toward top-left
-      const frontX = w * (1.1 - p * 1.25);
-
-      if (p < 0.85 && particles.length < count) {
-        const py = Math.random() * h;
-        const px = frontX + (Math.random() - 0.5) * 90 + (py / h - 0.5) * w * 0.28;
-        particles.push({
-          x: px, y: py,
-          vx: -1.1 - Math.random() * 1.6,
-          vy: -0.9 - Math.random() * 1.9,
-          r: 1.4 + Math.random() * 2.8,
-          life: 1,
-          decay: 0.02 + Math.random() * 0.025,
-          hue: Math.random() > 0.35 ? 34 : 46,
-        });
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.life -= pt.decay;
-        if (pt.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.beginPath();
-        const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, pt.r * 2.6);
-        grad.addColorStop(0, `hsla(${pt.hue}, 100%, 76%, ${pt.life * 0.95})`);
-        grad.addColorStop(0.45, `hsla(${pt.hue - 14}, 96%, 54%, ${pt.life * 0.55})`);
-        grad.addColorStop(1, `hsla(${pt.hue - 20}, 90%, 35%, 0)`);
-        ctx.fillStyle = grad;
-        ctx.arc(pt.x, pt.y, pt.r * 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (p < 1 || particles.length > 0) {
-        _emberRaf = requestAnimationFrame(frame);
-      } else {
-        ctx.clearRect(0, 0, w, h);
-        _emberRaf = null;
-      }
-    }
-    if (_emberRaf) cancelAnimationFrame(_emberRaf);
-    _emberRaf = requestAnimationFrame(frame);
-  }
-
   function runPageBurn(onSwap, options = {}) {
     const mode = options.forceInstant ? "off" : effectiveMode();
-    const layer = document.getElementById("pageBurnLayer");
-    const canvas = document.getElementById("pageBurnEmbers");
     const main = document.getElementById("mainContent");
 
-    if (mode === "off" || !layer) {
+    if (mode === "off") {
       if (typeof onSwap === "function") onSwap();
       return;
     }
@@ -117,33 +55,20 @@
       return;
     }
 
-    // Full or Balanced signature page-burning dissolve
-    clearTimeout(_burnTimer);
-    layer.className = `page-burn-layer mode-${mode}`;
-    void layer.offsetWidth; // restart CSS keyframe cleanly
-    layer.classList.add("active");
-
-    const dur = mode === "full" ? 640 : 480;
-    if (mode === "full" && canvas) {
-      spawnEmbers(canvas, dur);
-    } else if (canvas) {
-      const ctx = canvas.getContext("2d");
-      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const origin = options.origin || _origins[(_burnIdx++) % _origins.length];
+    if (global.CivicFireEngine && typeof global.CivicFireEngine.run === "function") {
+      global.CivicFireEngine.run(() => {
+        if (typeof onSwap === "function") onSwap();
+        if (main) {
+          main.classList.remove("page-enter", "page-enter-fade");
+          void main.offsetWidth;
+          main.classList.add("page-enter");
+        }
+      }, { mode, origin, durationMs: options.durationMs });
+      return;
     }
 
-    // Swap screen content smoothly beneath the sweeping dissolve front
-    setTimeout(() => {
-      if (typeof onSwap === "function") onSwap();
-      if (main) {
-        main.classList.remove("page-enter", "page-enter-fade");
-        void main.offsetWidth;
-        main.classList.add("page-enter");
-      }
-    }, Math.round(dur * 0.28));
-
-    _burnTimer = setTimeout(() => {
-      layer.classList.remove("active");
-    }, dur + 120);
+    if (typeof onSwap === "function") onSwap();
   }
 
   function animateCount(el) {
@@ -155,7 +80,7 @@
       el.textContent = String(target) + suffix;
       return;
     }
-    const dur = 520;
+    const dur = 540;
     const t0 = performance.now();
     el.textContent = String(target) + suffix;
     function step(now) {
@@ -200,12 +125,10 @@
     // Guarantee above-the-fold items never stay faded/invisible on initial paint
     const vh = window.innerHeight || 900;
     items.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh * 1.35) el.classList.add("in-view");
+      if (el.getBoundingClientRect().top < vh * 1.35) el.classList.add("in-view");
     });
     counters.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh * 1.35) {
+      if (el.getBoundingClientRect().top < vh * 1.35) {
         el.textContent = String(el.dataset.countTo) + (el.dataset.suffix || "");
         el.dataset.counted = "1";
       }
@@ -236,6 +159,21 @@
       if (!ticking) { ticking = true; requestAnimationFrame(update); }
     }, { passive: true });
     update();
+
+    // Pointer-responsive subtle ambient floating layer (desktop hover only)
+    if (!_pointerBound && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      _pointerBound = true;
+      window.addEventListener("pointermove", (e) => {
+        if (effectiveMode() !== "full") return;
+        const nx = (e.clientX / Math.max(window.innerWidth, 1)) - 0.5;
+        const ny = (e.clientY / Math.max(window.innerHeight, 1)) - 0.5;
+        document.querySelectorAll(".float-orb").forEach((orb, idx) => {
+          const depth = (idx + 1) * 10;
+          orb.style.setProperty("--fx", `${(-nx * depth).toFixed(1)}px`);
+          orb.style.setProperty("--fy", `${(-ny * depth).toFixed(1)}px`);
+        });
+      }, { passive: true });
+    }
   }
 
   function bindInteractiveCards(root) {
@@ -249,8 +187,8 @@
         const py = (e.clientY - r.top) / r.height;
         card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
         card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-        card.style.setProperty("--rx", `${((0.5 - py) * 5.2).toFixed(2)}deg`);
-        card.style.setProperty("--ry", `${((px - 0.5) * 5.2).toFixed(2)}deg`);
+        card.style.setProperty("--rx", `${((0.5 - py) * 5.0).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${((px - 0.5) * 5.0).toFixed(2)}deg`);
       });
       card.addEventListener("pointerleave", () => {
         card.style.setProperty("--rx", "0deg");
@@ -273,7 +211,10 @@
     });
   }
 
-  // Initialize stored motion preference immediately
+  document.addEventListener("visibilitychange", () => {
+    document.documentElement.classList.toggle("cs-paused", document.hidden);
+  });
+
   setMode(_mode);
 
   global.CivicMotion = {
