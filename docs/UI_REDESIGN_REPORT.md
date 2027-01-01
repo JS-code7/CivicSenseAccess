@@ -1,44 +1,49 @@
-# CivicSense Access — v7.0 UI/UX Redesign & Motion Report
+# CivicSense Access — Stripe × Linear Enterprise Transformation Report
 
 **Date:** 2026-12-31  
-**Branch:** `feature/civicsense-uiux-redesign` (branched from `feature/civicsense-production-launch` / `f754ab3`; `main` untouched)
+**Branch:** `feature/civicsense-uiux-redesign` (`main` untouched; working tree uncommitted pending user review)
 
-## 1. Modular Design System Created
-- [`backend/app/static/css/tokens.css`](../backend/app/static/css/tokens.css) — Brand anchors, surface layers, fluid typography (`clamp()`), radii, shadows, motion curves, z-index layers, ember tokens, 3 distinct experience theme overrides (`everyday_life`, `kids_play`, `wonderland`), engineered dark mode, solid/high-contrast/reduced-transparency/density overrides.
-- [`backend/app/static/css/layout.css`](../backend/app/static/css/layout.css) — Collapsible editorial sidebar (`266px` ↔ `78px`), frosted sticky topbar with `Ctrl+K` quick-jump command palette, floating mobile pill bottom navigation, asymmetric bento grids, timeline tracks, horizontal snap carousels, mini wireframe theme gallery, chat split workspace, AAC tactile tiles, EEG scope visualization.
-- [`backend/app/static/css/motion.css`](../backend/app/static/css/motion.css) — Signature page-burning transition CSS, scroll-triggered reveals, subtle parallax layers, ambient aurora hero drift, hover-only 3D tilt & light sweep, skeleton loaders, strict `data-motion` & `prefers-reduced-motion` enforcement.
-- [`backend/app/static/js/icons.js`](../backend/app/static/js/icons.js) — Unified Lucide-inspired 24×24 SVG line icon library (`stroke-width="1.85"`, zero emoji icons).
-- [`backend/app/static/js/motion.js`](../backend/app/static/js/motion.js) — Real SVG turbulence paper-dissolve + Canvas2D ember particle burst, `IntersectionObserver` reveals, clamped real-value KPI count-ups, scroll progress hairline, parallax driver, desktop pointer tilt & magnetic CTA effects.
+## 1. Live Production & Artifact Delivery
+- **Live Vercel URL:** `https://civicsense-access.vercel.app`
+- **Latest Deployment:** `dpl_HdHtuVWcURdRTj1k4umNQL14BgxD` (`READY`, all 7 routes verified `200 OK`)
+- **Native Qt 6.12 Android APK:** `artifacts/android/CivicSenseAccess-debug-arm64-v8a.apk` — **69.63 MB**, SHA-256 `c04a6001dae23cf3f1399be9ed264904c7788293c858c8ae4863dac4708a848a` (V2 signed, cert SHA-256 `a2f281d500db36a69bff9a1e3d442628e9e56a1ebb21d154252e0ddd95bc5aad`)
 
-## 2. Signature Page-Burning Transition
-- **Web:** Diagonal parchment → charred umber (`#2A160B`) → molten amber (`#C95B14`) → golden ember (`#FF9F2E`) → incandescent tip (`#FFE38A`) curtain displaced by an SVG `<feTurbulence>` + `<feDisplacementMap>` filter (`#csBurnTurbulence`), paired with a 34-particle Canvas2D rising ember overlay (`640ms` total; `480ms` balanced without particles; `180ms` fade reduced; instant off).
-- **Native Qt/QML:** [`native/qml/components/PageBurnOverlay.qml`](../native/qml/components/PageBurnOverlay.qml) reproduces the same diagonal ember edge sweep with 18 controlled particle dots (`NumberAnimation` + `SequentialAnimation`), registered in `native/CMakeLists.txt` and wired into `native/qml/Main.qml`.
-- **Safety:** Always bypassed on Emergency (`tel:112`) and strictly obeys `Cinematic Motion` (`full` | `balanced` | `reduced` | `off`) and OS `prefers-reduced-motion`.
+## 2. Stripe × Linear Visual Identity & Root Tokens
+Synchronized across [`tokens.css`](../backend/app/static/css/tokens.css), [`ThemeManager.cpp`](../native/src/theme/ThemeManager.cpp), [`EverydayTheme.qml`](../native/qml/themes/EverydayTheme.qml), and [`THEME_TOKENS.md`](THEME_TOKENS.md):
+- **Everyday Life Light (Stripe Precision):** `#F6F9FC` cool porcelain canvas, `#F1F5F9` rail, `#FFFFFF` elevated cards, `#E3E8EE` hairline borders, `#0A2540` ink text, **`#4F46E5` Civic Indigo** primary, **`#0D9488` Teal** secondary.
+- **Everyday Life Dark (Linear Obsidian):** `#08090A` obsidian canvas, `#0D0E11` rail, `#121316` cards, `#181A1F` hover, `#1E2026` modals, `rgba(255,255,255,0.08)` hairlines, **`#818CF8`** indigo & **`#2DD4BF`** teal.
+- **Kids Play:** `#F0F9FF` cerulean studio, `#0369A1` sidebar, `#0284C7` primary, `#FFCF43` / `#FF6B57` accents, `3px` tactile rim, `54dp` touch targets.
+- **Wonderland:** `#FBF8F1` warm ivory (preserved for C++ `civicsense_theme_tests`), `#1E4D45` forest green, `#6B4E8E` muted plum, `56dp` touch targets.
 
-## 3. Screens Redesigned (Web + Native Alignment)
-All 12 core views plus splash, auth, and command palette redesigned with zero broken backend integrations:
-1. Splash Preloader (real startup readiness checks + animated aurora)
-2. Split Editorial Authentication (Sign In / Register / Guest + 6-engine badges)
-3. Home Dashboard (editorial split hero, parallax illustration, snap carousel, real KPI count-ups, readiness donut, timeline, runtime status)
-4. AI Assistant — BhashaBridge (session sidebar, prompt chips, editable transcript, voice input status, citation cards)
-5. Government Services — Need2Path (search, demo guides, visual step-tracker timeline)
-6. EvidenceLock (trust cards, freshness metadata, search, issue report modal)
-7. Health & Wellness (calm teal coordination, care tabs, allergy preflight verdict)
-8. Documents — DocSense (readiness ring, expiry badges, search/category filters, edit modal)
-9. Everyday Life (bills, tasks, find-my-object notes)
-10. AAC Communication (large tactile multilingual tiles, speech spotlight confirmation)
-11. Notifications & Reminders — CivicPulse (inbox, archive, repeat rules, quiet hours)
-12. My Space & Profile (profile editor, Android APK download card, privacy export/wipe/delete, devices) + Accessibility (3-theme mini-wireframe gallery, Cinematic Motion picker, AccessCore sliders) + Emergency (high-clarity, zero burn) + EEG Research Demo (simulation scope clearly labelled).
+## 3. Stripe × Linear Components Built & Imported
+- **Public Landing Page (`web_ui.py` + `landing.css`):**
+  - `56px` frosted sticky nav with Light/Dark toggle (`#lnDarkToggleTop`).
+  - **Stripe slanted indigo → teal color-mesh asymmetric 52/48 hero** with **3-layer interactive HTML/CSS live app composite** (mini rail workspace frame + floating clickable `✓ Passport metadata ready` pill + floating `BhashaBridge · GU` card with `DEMO-GOV-001`).
+  - **Linear interactive mini `⌘K` search widget** (`#lnMiniCmdFilter`).
+  - **Stripe `3×2` hairline `gap:1px` bento grid** (`01`–`06`).
+  - Interactive 3-step story walkthrough, live 3-world morpher, FAQ accordion, midnight ink CTA band, and **Stripe 4-column footer**.
+- **Logged-In Web Application (`layout.css` + `civicsense.css` + `app.js`):**
+  - **Linear `240px ↔ 60px` collapsible rail** with inline `Search… ⌘K` trigger (`#railCmdBtn`).
+  - **Sleek `48px` breadcrumb topbar** with compact Light/Dark toggle (`#quickDarkBtn`), language, theme, and command jump.
+  - **Stripe unified 4-cell `.kpi-strip`** (clickable, real backend counts, `tabular-nums`, inline progress bar).
+  - **Linear `.data-table` + Right-Side 380px Split-Pane Detail Inspector Drawer** (`openInspector()` / `closeInspector()`, wired on DocSense with metadata KV grid, copy-to-checkmark ID button, Edit trigger, Escape key, and focus restore).
+  - **Linear `Cmd/Ctrl+K` Command Palette** with Recent group, arrow keys, Enter execute, and focus restore.
+  - **Linear underline tabs**, compact `<kbd>` caps, property pills, GOV.UK 3-step journey wizard, and honest error/empty states.
 
-## 4. Visual QA Fixes Applied After Inspecting Real Chrome Screenshots
-- **Fixed negative KPI flash (`-3%`):** Clamped `p = Math.max(0, Math.min(...))` in `motion.js` `animateCount()`.
-- **Fixed mid-fade reveal cards:** Immediately reveal elements within `1.35 * window.innerHeight` on initial render in `motion.js` while keeping scroll-triggered reveals for below-the-fold sections.
-- **Fixed `/favicon.ico` 404:** Added inline SVG checkmark data-URI favicon in `backend/app/web_ui.py`.
-- **Refined `.notice` accent edge:** Switched from rounded `border-left` to crisp `box-shadow: inset 4px 0 0`.
-- **Hardened mobile grids:** Added `min-width: 0`, `minmax(0, 1fr)`, and `overflow-x: clip/hidden` across `.auth-shell`, `.editorial-hero`, `.main-content`, and `html`.
+## 4. Visual QA & Real Bug Caught + Fixed
+- Inspected headless Chrome screenshot `landing_stripe_light.png` (`315,240 B`): **caught `.ln-hero-stripe-mesh` (`width: 72%`) overlapping the right edge of the left hero headline & lead text.**
+- Fixed to `width: 47%; right: -4%` with `gap: 58px`, recaptured `landing_stripe_fixed.png` (`243,720 B`), inspected cleanly: zero overlap, crisp porcelain left column, dramatic diagonal mesh strictly behind the 3-layer composite, and redeployed live to Vercel (`dpl_HdHtuVWcURdRTj1k4umNQL14BgxD`).
 
-## 5. Verification
-- `pytest` backend suite: **25 passed, 0 failed** (including new modular asset checks for `tokens.css`, `layout.css`, `motion.css`, `icons.js`, `motion.js`, `api.js`, `app.js`).
-- `node --check` on all 4 JS modules: **PASSED**.
-- Real headless Chrome screenshots inspected across Splash, Auth (desktop & mobile), Home Dashboard (`everyday_life`, `kids_play`, `wonderland`, `dark`), Accessibility / 3-Theme Gallery, AI Assistant, and Government Services.
-- *Known limit:* Windows headless Chrome clips screenshots narrower than ~500px wide unless using DevTools device emulation; narrow 360px/390px visual confirmation should also be checked on a real phone browser alongside the Android APK device test.
+## 5. Verification Results
+| Check | Result |
+|---|---|
+| Backend `pytest` (`--confcutdir=tests`) | **25 passed**, 1 warning (`7.16s`) |
+| Web JS syntax (`node --check`) | **`ALL JS OK`** (4/4 files) |
+| C++20 `ctest --preset core-tests` | **2/2 passed** (`0.57s`) |
+| Live Vercel Routes (`/`, 5 CSS, `app.js`) | All **HTTP `200 OK`** |
+| Android APK build & signature | **`BUILD SUCCESSFUL in 15s`** (`69.63 MB`), V2 signer verified |
+
+## 6. Remaining Limitations (Honest Status)
+- No physical Android device/emulator attached (`adb devices` empty); APK is statically verified, not hardware-tested.
+- Vercel `/healthz` returns `503` until `DATABASE_URL` and `AUTH_SIGNING_KEY` are configured in Vercel Environment Variables.
+- Changes stay cleanly uncommitted/unpushed on `feature/civicsense-uiux-redesign` (`main` untouched) pending your instruction.
